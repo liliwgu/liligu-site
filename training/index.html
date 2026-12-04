@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lili Training">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="/training/manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -28,7 +28,7 @@
   // If Google asks to sign in, it refuses to show inside a frame. Offer a way out after a while.
   var loaded=false;document.getElementById('app').addEventListener('load',function(){loaded=true});
   setTimeout(function(){if(!loaded)document.getElementById('help').style.display='block'},10000);
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('/training/sw.js',{scope:'/training/'}).catch(function(){})}
 </script>
 </body>
 </html>

@@ -1,14 +1,32 @@
 {
+  "id": "/training/",
   "name": "Lili Training",
   "short_name": "Training",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Lili's workout and program planner",
+  "start_url": "/training/",
+  "scope": "/training/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f7f6f1",
   "theme_color": "#141414",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "/training/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/training/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/training/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
