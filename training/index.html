@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lili Training</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f6f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lili Training">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  html,body{margin:0;height:100%;background:#f7f6f1}
+  @media (prefers-color-scheme: dark){html,body{background:#111214}}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+  #help{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font:14px system-ui,sans-serif;text-align:center;background:#141414;color:#fff;display:none}
+  #help a{color:#3ddc84}
+</style>
+</head>
+<body>
+<iframe id="app" src="https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec" allow="screen-wake-lock; clipboard-write" title="Lili Training"></iframe>
+<div id="help">Not loading? <a href="https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec" target="_blank" rel="noopener">Sign in to Google here</a>, then come back.</div>
+<script>
+  // If Google asks to sign in, it refuses to show inside a frame. Offer a way out after a while.
+  var loaded=false;document.getElementById('app').addEventListener('load',function(){loaded=true});
+  setTimeout(function(){if(!loaded)document.getElementById('help').style.display='block'},10000);
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+</script>
+</body>
+</html>
