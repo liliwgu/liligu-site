@@ -1,7 +1,7 @@
 {
   "id": "/logger/",
-  "name": "Healthy Lili",
-  "short_name": "Healthy Lili",
+  "name": "Healthy Lili Logger",
+  "short_name": "Healthy Lili Logger",
   "description": "Lili's daily health and workout logger",
   "start_url": "/logger/",
   "scope": "/logger/",
