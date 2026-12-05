@@ -23,9 +23,20 @@
 </style>
 </head>
 <body>
-<iframe id="app" src="https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec" allow="screen-wake-lock; clipboard-write" title="Lili Training"></iframe>
-<div id="help">Not loading? <a href="https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec" target="_blank" rel="noopener">Sign in to Google here</a>, then come back.</div>
+<iframe id="app" allow="screen-wake-lock; clipboard-write" title="Lili Training"></iframe>
+<div id="help">Not loading? <a id="signin" href="https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec" target="_blank" rel="noopener">Sign in to Google here</a>, then come back.</div>
 <script>
+  // Open the app on the page named in this address (#plan, #library...), so every page has its own link.
+  var EXEC='https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec';
+  var tab=/^#[a-z]+$/.test(location.hash)?location.hash:'';
+  document.getElementById('app').src=EXEC+tab;
+  // The app reports each page it shows; keep this address and the tab title in step with it.
+  window.addEventListener('message',function(e){
+    if(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin))return;
+    var d=e.data||{};if(d.type!=='lt-page'||!/^[a-z]+$/.test(d.tab||''))return;
+    if(location.hash!=='#'+d.tab)history.replaceState(null,'','#'+d.tab);
+    document.title=d.title?d.title+' · Lili Training':'Lili Training';
+  });
   // If Google asks to sign in, it refuses to show inside a frame. Offer a way out after a while.
   var loaded=false;document.getElementById('app').addEventListener('load',function(){loaded=true});
   setTimeout(function(){if(!loaded)document.getElementById('help').style.display='block'},10000);
