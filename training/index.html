@@ -18,12 +18,16 @@
   html,body{margin:0;height:100%;background:#f7f6f1}
   @media (prefers-color-scheme: dark){html,body{background:#111214}}
   iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+  #wperm{position:fixed;left:0;right:0;bottom:0;z-index:9;padding:18px 18px calc(18px + env(safe-area-inset-bottom));font:16px/1.45 system-ui,sans-serif;background:#141414;color:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.3);display:none}
+  #wperm b{display:block;font-size:18px;margin-bottom:4px}#wperm p{margin:0 0 14px;color:#d8d8d2}
+  #wperm .b{display:flex;gap:10px}#wperm button{flex:1;font:600 16px system-ui,sans-serif;border:0;border-radius:999px;padding:13px}#wperm .y{background:#fff;color:#141414}#wperm .n{background:#333;color:#fff}
   #help{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font:14px system-ui,sans-serif;text-align:center;background:#141414;color:#fff;display:none}
   #help a{color:#3ddc84}
 </style>
 </head>
 <body>
 <iframe id="app" allow="screen-wake-lock; clipboard-write" title="Lili Training"></iframe>
+<div id="wperm" role="dialog" aria-label="Watch notifications"><b>Turn on watch notifications</b><p id="wpermt">Lili Training shows each step on your Pixel Watch as a notification, with a Done button, and buzzes when rest is over.</p><div class="b"><button class="n" id="wpno">Not now</button><button class="y" id="wpyes">Allow</button></div></div>
 <div id="help">Not loading? <a id="signin" href="https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec" target="_blank" rel="noopener">Sign in to Google here</a>, then come back.</div>
 <script>
   // Open the app on the page named in this address (#plan, #library...), so every page has its own link.
@@ -53,8 +57,15 @@
     if(!APPRE.test(e.origin))return;var d=e.data||{};
     if(d.type==='lt-watch-perm'){var send=function(st){toApp({type:'lt-watch-perm',state:st})};
       if(!window.Notification)return send('unsupported');
-      if(Notification.permission!=='default')return send(Notification.permission);
-      Notification.requestPermission().then(send,function(){send('denied')});return}
+      if(Notification.permission==='granted')return send('granted');
+      // Ask from a tap on this page itself: a request passed up from the app frame can be silently ignored.
+      var box=document.getElementById('wperm'),t=document.getElementById('wpermt'),yes=document.getElementById('wpyes'),no=document.getElementById('wpno');
+      var denied=function(){t.textContent='Notifications are turned off for Lili Training. On your phone, press and hold the Lili Training icon, tap App info, then Notifications, and turn them on. Then tap the switch in Settings again.';yes.textContent='OK';yes.onclick=function(){box.style.display='none'};no.style.display='none';box.style.display='block'};
+      if(Notification.permission==='denied'){send('denied');denied();return}
+      no.style.display='';yes.textContent='Allow';t.textContent='Lili Training shows each step on your Pixel Watch as a notification, with a Done button, and buzzes when rest is over.';
+      no.onclick=function(){box.style.display='none'};
+      yes.onclick=function(){Notification.requestPermission().then(function(st){if(st==='denied')denied();else box.style.display='none';if(st!=='default')send(st)},function(){denied();send('denied')})};
+      box.style.display='block';return}
     if(d.type!=='lt-watch')return;
     clearTimeout(W.timer);
     if(d.off)return clearN();
