@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Get the app · Lili Training</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f6f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lili Training">
+<link rel="manifest" href="/train/manifest.json">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<style>
+  :root{--bg:#f7f6f1;--ink:#141414;--mute:#5d5d58;--line:#e2e0d8;--card:#fff;--acc:#1f8a4c}
+  @media (prefers-color-scheme: dark){:root{--bg:#111214;--ink:#f2f1ec;--mute:#a3a29c;--line:#2a2b2e;--card:#1a1b1e;--acc:#3ddc84}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:28px 20px calc(40px + env(safe-area-inset-bottom))}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .brand img{width:48px;height:48px;border-radius:12px}
+  .brand b{font-size:18px}
+  h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0 0 10px}
+  .lead{color:var(--mute);margin:0 0 22px}
+  .why{display:grid;gap:8px;margin:0 0 26px;padding:0;list-style:none}
+  .why li{padding-left:28px;position:relative}
+  .why li:before{content:"✓";position:absolute;left:4px;color:var(--acc);font-weight:700}
+  .go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px 20px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:600 17px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+  #installBtn{display:none;margin-bottom:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:14px 0}
+  .card h2{font-size:19px;margin:0 0 4px}
+  .card .sub{color:var(--mute);font-size:15px;margin:0 0 10px}
+  .card ol{margin:0;padding-left:22px}
+  .card li{margin:6px 0}
+  .card.mine{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+  .tag{display:none;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:4px}
+  .card.mine .tag{display:block}
+  kbd{font:600 14px system-ui,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  .note{color:var(--mute);font-size:15px}
+  .first{margin-top:26px}
+  a{color:var(--acc)}
+  #done{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="icon-192.png?v=2" alt=""><b>Lili Training</b></div>
+  <h1>Get the app</h1>
+  <p class="lead">Lili Training installs like a regular app on your phone or computer. You don't need to keep a browser tab open.</p>
+  <ul class="why">
+    <li>Its own icon on your home screen, dock or Start menu</li>
+    <li>Opens full screen in its own window, with no address bar or tabs</li>
+    <li>Free, nothing to download from an app store, and it updates itself</li>
+  </ul>
+
+  <button class="go" id="installBtn" type="button">Install Lili Training</button>
+  <p id="done" class="note">Installed. Open Lili Training from your home screen or apps.</p>
+
+  <div class="card" id="android">
+    <div class="tag">Your device</div>
+    <h2>Android phone</h2>
+    <p class="sub">Use Chrome.</p>
+    <ol>
+      <li>Open <b>liligu.com/train</b> in Chrome.</li>
+      <li>Tap the menu <kbd>⋮</kbd> at the top right.</li>
+      <li>Tap <b>Add to home screen</b>, then <b>Install</b>.</li>
+      <li>Open <b>Lili Training</b> from your home screen or app drawer.</li>
+    </ol>
+  </div>
+
+  <div class="card" id="ios">
+    <div class="tag">Your device</div>
+    <h2>iPhone or iPad</h2>
+    <p class="sub">Use Safari.</p>
+    <ol>
+      <li>Open <b>liligu.com/train</b> in Safari.</li>
+      <li>Tap the Share button <kbd>⬆︎</kbd> (on iPhone it's at the bottom, or behind <kbd>•••</kbd>).</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+      <li>Open <b>Lili Training</b> from your home screen.</li>
+    </ol>
+  </div>
+
+  <div class="card" id="desktop">
+    <div class="tag">Your device</div>
+    <h2>Computer (Mac, Windows, Chromebook)</h2>
+    <p class="sub">Use Chrome or Microsoft Edge.</p>
+    <ol>
+      <li>Open <b>liligu.com/train</b>.</li>
+      <li>Click the install icon at the right end of the address bar. Or open the menu <kbd>⋮</kbd> › <b>Cast, save, and share</b> › <b>Install page as app</b>.</li>
+      <li>Click <b>Install</b>. Lili Training opens in its own window and stays in your dock, taskbar or Start menu.</li>
+    </ol>
+    <p class="note">On a Mac with Safari: open the page, then <b>File › Add to Dock</b>.</p>
+  </div>
+
+  <div class="card first">
+    <h2>The first time you open it</h2>
+    <ol>
+      <li>Sign in with your Google account.</li>
+      <li>Google shows "Google hasn't verified this app". Tap <b>Advanced</b>, then the <b>Go to … (unsafe)</b> link. It is safe: the app only reaches files it makes itself.</li>
+      <li>Allow access. The app makes a sheet called "Lili Training Data" in your own Google Drive. Only you can see it.</li>
+    </ol>
+    <p class="note">If the app is stuck on a blank screen, <a id="signin" href="https://script.google.com/macros/s/AKfycbxYKNhI-eSuqVf3_rumuqk40Gv-lJ_ccDPC5UYvTv7eDI8HO1ya67dWC9OgMQlgmMFSrQ/exec" target="_blank" rel="noopener">open it here once</a> to sign in, then come back.</p>
+  </div>
+
+  <a class="go" href="/train/" style="margin-top:22px">Open Lili Training</a>
+</main>
+<script>
+  // Put the steps for this device first and mark them.
+  var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua);
+  var mine=document.getElementById(ios?'ios':and?'android':'desktop');mine.classList.add('mine');
+  var first=document.getElementById('android');if(mine!==first)first.parentNode.insertBefore(mine,first);
+  // Where the browser supports it, one tap installs the app.
+  var ev=null,btn=document.getElementById('installBtn');
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;btn.style.display='flex'});
+  btn.addEventListener('click',function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(){ev=null;btn.style.display='none'})});
+  window.addEventListener('appinstalled',function(){btn.style.display='none';document.getElementById('done').style.display='block'});
+  if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)document.getElementById('done').style.display='block';
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('/train/sw.js',{scope:'/train/'}).catch(function(){})}
+</script>
+</body>
+</html>
