@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lili Training · Homepage and privacy policy</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.liligu.com/lili-training">
+<style>
+/* VOICE: plain, formal memo
+   IDEA: a one-page policy notice
+   PICTURE: none — the text is the page
+   COLOUR and TYPE: black on white, Inter
+   LAYOUT: one narrow column */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121417);--ink:light-dark(#111418,#eef0f3);--mute:light-dark(#5b6470,#9aa3ad)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:40px 20px 60px}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px}
+h2{font-size:19px;margin:28px 0 6px}
+p,li{margin:0 0 10px}
+.sub{color:var(--mute);margin-bottom:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>Lili Training</h1>
+<p class="sub">Homepage and privacy policy · Last updated December 7, 2026</p>
+
+<p>Lili Training is a free workout and program planner made by Lili Gu. It runs as a Google Apps Script web app. Lili uses it for her own training, and friends she invites can use their own copy of it with their own data. It is not sold and has no ads. The same Google project also runs Lili's personal helper scripts (Healthy Lili Sync), which only touch Lili's own account.</p>
+
+<h2>What it asks to access, and why</h2>
+<ul>
+<li><b>Google Sheets.</b> The app keeps your workouts, programs and logged sessions in one spreadsheet called "Lili Training Data", which it creates in your own Google Drive the first time you open it. It only opens that sheet, plus a read-only sheet of app code published by Lili.</li>
+<li><b>Google Drive, files the app creates only.</b> If you save exercise video clips, they go into a folder the app makes in your Drive. The app cannot see your other Drive files.</li>
+<li><b>Your email address.</b> Used only to show your first name in the app.</li>
+</ul>
+<p>Lili's own copy also connects to her Google Calendar, her Strava account and her personal "Healthy Lili 3" sheet. Those features are switched off for everyone else.</p>
+
+<h2>Where your data goes</h2>
+<p>Everything you enter stays in your own Google account. It is not sent to Lili, sold, shared, or used for advertising. Lili cannot see your data. If you connect your own Strava account in the app, the app reads your activities from Strava in your browser to fill in split times, and stores your Strava sign-in in your own sheet.</p>
+
+<h2>Removing access and deleting data</h2>
+<p>You can remove the app's access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. To delete your data, delete the "Lili Training Data" sheet (and the app's video folder, if you made one) from your Google Drive.</p>
+
+<h2>Contact</h2>
+<p>Questions: <a href="mailto:liliwgu@gmail.com">liliwgu@gmail.com</a></p>
+</main>
+</body>
+</html>
