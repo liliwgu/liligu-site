@@ -37,6 +37,31 @@
     if(location.hash!=='#'+d.tab)history.replaceState(null,'','#'+d.tab);
     document.title=d.title?d.title+' · Lili Training':'Lili Training';
   });
+  // Watch steps: the app sends what to do next; this page shows it as a phone notification, which the Pixel Watch
+  // mirrors with Done / Skip rest buttons. When a rest ends, it shows "Go" with a buzz. Watch button taps come back
+  // from the service worker and are passed into the app.
+  var APPRE=/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/,W={cur:'',timer:0};
+  function toApp(msg){(function walk(w){try{for(var i=0;i<w.frames.length;i++){w.frames[i].postMessage(msg,'*');walk(w.frames[i])}}catch(e){}})(window)}
+  function reg(){return navigator.serviceWorker?navigator.serviceWorker.ready:Promise.reject()}
+  function showN(n,buzz){if(!n||!window.Notification||Notification.permission!=='granted')return;
+    var key=n.title+'|'+n.body+'|'+(n.actions||[]).map(function(a){return a.action}).join(',');if(key===W.cur&&!buzz)return;W.cur=key;
+    reg().then(function(r){return r.showNotification(n.title,{body:n.body,tag:'lt-run',renotify:!!buzz,silent:!buzz,
+      vibrate:buzz?[400,150,400,150,400]:undefined,requireInteraction:true,icon:'/training/icon-192.png',badge:'/training/icon-192.png',
+      actions:(n.actions||[]).slice(0,2),data:{t:Date.now()}})}).catch(function(){})}
+  function clearN(){W.cur='';clearTimeout(W.timer);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
+  window.addEventListener('message',function(e){
+    if(!APPRE.test(e.origin))return;var d=e.data||{};
+    if(d.type==='lt-watch-perm'){var send=function(st){toApp({type:'lt-watch-perm',state:st})};
+      if(!window.Notification)return send('unsupported');
+      if(Notification.permission!=='default')return send(Notification.permission);
+      Notification.requestPermission().then(send,function(){send('denied')});return}
+    if(d.type!=='lt-watch')return;
+    clearTimeout(W.timer);
+    if(d.off)return clearN();
+    showN(d.now,false);
+    if(d.at&&d.then){var ms=d.at-Date.now();if(ms<=0)showN(d.then,true);else W.timer=setTimeout(function(){showN(d.then,true)},ms)}
+  });
+  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='lt-watch-act'){W.cur='';toApp(d)}});
   // If Google asks to sign in, it refuses to show inside a frame. Offer a way out after a while.
   var loaded=false;document.getElementById('app').addEventListener('load',function(){loaded=true});
   setTimeout(function(){if(!loaded)document.getElementById('help').style.display='block'},10000);
