@@ -46,7 +46,7 @@
   function showN(n,buzz){if(!n||!window.Notification||Notification.permission!=='granted')return;
     var key=n.title+'|'+n.body+'|'+(n.actions||[]).map(function(a){return a.action}).join(',');if(key===W.cur&&!buzz)return;W.cur=key;
     reg().then(function(r){return r.showNotification(n.title,{body:n.body,tag:'lt-run',renotify:!!buzz,silent:!buzz,
-      vibrate:buzz?[400,150,400,150,400]:undefined,requireInteraction:true,icon:'/training/icon-192.png',badge:'/training/icon-192.png',
+      vibrate:buzz?[400,150,400,150,400]:undefined,requireInteraction:true,icon:'/training/icon-192.png',badge:'/training/badge-96.png',
       actions:(n.actions||[]).slice(0,2),data:{t:Date.now()}})}).catch(function(){})}
   function clearN(){W.cur='';clearTimeout(W.timer);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
   window.addEventListener('message',function(e){
