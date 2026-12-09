@@ -23,11 +23,14 @@
   #wperm .b{display:flex;gap:10px}#wperm button{flex:1;font:600 16px system-ui,sans-serif;border:0;border-radius:999px;padding:13px}#wperm .y{background:#fff;color:#141414}#wperm .n{background:#333;color:#fff}
   #help{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font:14px system-ui,sans-serif;text-align:center;background:#141414;color:#fff;display:none}
   #help a{color:#3ddc84}
+  #offl{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:10;display:none;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:#141414;color:#fff;font:14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100% - 32px);box-sizing:border-box;width:max-content}
+  #offl button{font:600 14px system-ui,sans-serif;border:0;border-radius:999px;padding:7px 14px;background:#fff;color:#141414;cursor:pointer}
 </style>
 </head>
 <body>
 <iframe id="app" allow="screen-wake-lock; clipboard-write" title="Lili Training"></iframe>
 <div id="wperm" role="dialog" aria-label="Watch notifications"><b>Turn on watch notifications</b><p id="wpermt">Lili Training shows each step on your Pixel Watch as a notification, with a Done button, and buzzes when rest is over.</p><div class="b"><button class="n" id="wpno">Not now</button><button class="y" id="wpyes">Allow</button></div></div>
+<div id="offl" role="status"><span>You're offline. The app opens when you're back.</span><button id="offr">Retry</button></div>
 <div id="help">Not loading? <a id="signin" href="https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec" target="_blank" rel="noopener">Sign in to Google here</a>, then come back.</div>
 <script>
   // Open the app on the page named in this address (#plan, #library...), so every page has its own link.
@@ -76,6 +79,12 @@
   // If Google asks to sign in, it refuses to show inside a frame. Offer a way out after a while.
   var loaded=false;document.getElementById('app').addEventListener('load',function(){loaded=true});
   setTimeout(function(){if(!loaded)document.getElementById('help').style.display='block'},10000);
+  // No connection: say so (instead of a blank page) and reload the app by itself when the connection returns.
+  var offl=document.getElementById('offl'),wasOff=false;
+  function reloadApp(){offl.style.display='none';document.getElementById('app').src=EXEC+(/^#[a-z]+$/.test(location.hash)?location.hash:'')}
+  function netCheck(){if(navigator.onLine===false){wasOff=true;offl.style.display='flex'}else if(wasOff){wasOff=false;reloadApp()}}
+  document.getElementById('offr').onclick=reloadApp;
+  window.addEventListener('offline',netCheck);window.addEventListener('online',netCheck);netCheck();
   if('serviceWorker' in navigator){navigator.serviceWorker.register('/training/sw.js',{scope:'/training/'}).catch(function(){})}
 </script>
 </body>
