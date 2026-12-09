@@ -18,6 +18,13 @@
   html,body{margin:0;height:100%;background:#f7f6f1}
   @media (prefers-color-scheme: dark){html,body{background:#111214}}
   iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+  #snap{z-index:2;pointer-events:none;background:inherit;transition:opacity .18s ease}
+  #snap[hidden]{display:none}
+  #snap.out{opacity:0}
+  #snapbar{position:fixed;left:0;right:0;top:0;height:2px;z-index:3;overflow:hidden;pointer-events:none;display:none}
+  #snapbar:before{content:'';position:absolute;top:0;bottom:0;width:30%;border-radius:2px;background:rgba(20,20,20,.35);animation:snapgo 1.1s ease-in-out infinite}
+  @media (prefers-color-scheme: dark){#snapbar:before{background:rgba(255,255,255,.4)}}
+  @keyframes snapgo{from{left:-30%}to{left:100%}}
   #wperm{position:fixed;left:0;right:0;bottom:0;z-index:9;padding:18px 18px calc(18px + env(safe-area-inset-bottom));font:16px/1.45 system-ui,sans-serif;background:#141414;color:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.3);display:none}
   #wperm b{display:block;font-size:18px;margin-bottom:4px}#wperm p{margin:0 0 14px;color:#d8d8d2}
   #wperm .b{display:flex;gap:10px}#wperm button{flex:1;font:600 16px system-ui,sans-serif;border:0;border-radius:999px;padding:13px}#wperm .y{background:#fff;color:#141414}#wperm .n{background:#333;color:#fff}
@@ -29,6 +36,7 @@
 </head>
 <body>
 <iframe id="app" allow="screen-wake-lock; clipboard-write" title="Lili Training"></iframe>
+<iframe id="snap" sandbox="" hidden aria-hidden="true" tabindex="-1" title=""></iframe><div id="snapbar"></div>
 <div id="wperm" role="dialog" aria-label="Watch notifications"><b>Turn on watch notifications</b><p id="wpermt">Lili Training shows each step on your Pixel Watch as a notification, with a Done button, and buzzes when rest is over.</p><div class="b"><button class="n" id="wpno">Not now</button><button class="y" id="wpyes">Allow</button></div></div>
 <div id="offl" role="status"><span>You're offline. The app opens when you're back.</span><button id="offr">Retry</button></div>
 <div id="help">Not loading? <a id="signin" href="https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec" target="_blank" rel="noopener">Sign in to Google here</a>, then come back.</div>
@@ -37,10 +45,26 @@
   var EXEC='https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec';
   var tab=/^#[a-z]+$/.test(location.hash)?location.hash:'';
   document.getElementById('app').src=EXEC+tab;
+  // Instant open: while Apps Script starts (2 to 5 s), show the copy of this page the app sent last time, today.
+  // It is inert (no scripts, no taps) and fades out as soon as the live app says it is ready.
+  var SNAPK='lt_snap_v1',snapF=document.getElementById('snap'),snapB=document.getElementById('snapbar'),snapOn=false,snapT=0;
+  function snapRead(){try{return JSON.parse(localStorage.getItem(SNAPK)||'{}')||{}}catch(e){return {}}}
+  function snapHide(){if(!snapOn)return;snapOn=false;clearTimeout(snapT);snapB.style.display='none';snapF.classList.add('out');setTimeout(function(){snapF.hidden=true;snapF.removeAttribute('srcdoc')},250)}
+  (function(){var all=snapRead(),x=all[(tab||'#today').slice(1)];
+    var dark=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+    if(!x||x.day!==new Date().toDateString()||Math.abs((x.w||0)-innerWidth)>24||!!x.dark!==dark)return;
+    snapOn=true;snapF.srcdoc=x.html;snapF.hidden=false;snapB.style.display='block';snapT=setTimeout(snapHide,15000)})();
   // The app reports each page it shows; keep this address and the tab title in step with it.
   window.addEventListener('message',function(e){
     if(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin))return;
-    var d=e.data||{};if(d.type!=='lt-page'||!/^[a-z]+$/.test(d.tab||''))return;
+    var d=e.data||{};
+    if(d.type==='lt-ready'){setTimeout(snapHide,120);return}
+    if(d.type==='lt-snap'){if(!/^[a-z]+$/.test(d.tab||'')||typeof d.html!=='string')return;
+      var all=snapRead();all[d.tab]={html:d.html,day:new Date().toDateString(),w:d.w,dark:!!d.dark,t:Date.now()};
+      var ks=Object.keys(all).sort(function(a,b){return all[b].t-all[a].t});ks.slice(4).forEach(function(k){delete all[k]});
+      for(var i=0;i<4;i++){try{localStorage.setItem(SNAPK,JSON.stringify(all));break}catch(err){ks=Object.keys(all).sort(function(a,b){return all[a].t-all[b].t});if(ks.length<2){try{localStorage.removeItem(SNAPK)}catch(e2){}break}delete all[ks[0]]}}
+      return}
+    if(d.type!=='lt-page'||!/^[a-z]+$/.test(d.tab||''))return;
     if(location.hash!=='#'+d.tab)history.replaceState(null,'','#'+d.tab);
     document.title=d.title?d.title+' · Lili Training':'Lili Training';
   });
