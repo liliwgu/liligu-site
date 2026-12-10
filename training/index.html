@@ -71,7 +71,9 @@
   window.addEventListener('message',function(e){
     if(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin))return;
     var d=e.data||{};
-    if(d.type==='lt-ready'){if(snapOn)snapReplay();setTimeout(snapHide,120);return}
+    if(d.type==='lt-ready'){if(snapOn)snapReplay();setTimeout(snapHide,120);toApp({type:'lt-caps',back:1});return}
+    // In-app Back links step the real browser history back, so Back and the phone's back swipe share one stack.
+    if(d.type==='lt-back'){var n=Math.min(Math.max(parseInt(d.n,10)||1,1),20);history.go(-n);return}
     if(d.type==='lt-snap'){if(!/^[a-z]+$/.test(d.tab||'')||typeof d.html!=='string')return;
       var all=snapRead();all[d.tab]={html:d.html,day:new Date().toDateString(),w:d.w,dark:!!d.dark,t:Date.now()};
       var ks=Object.keys(all).sort(function(a,b){return all[b].t-all[a].t});ks.slice(4).forEach(function(k){delete all[k]});
