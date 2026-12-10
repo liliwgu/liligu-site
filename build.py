@@ -151,3 +151,46 @@ for slug, sid, label, title, *_ in PAGES:
 print("built", ["index"] + [p[0] for p in PAGES])
 # the old Google Sites portfolio lived at /portfolio
 (root / "portfolio.html").write_text('<!doctype html><meta charset="utf-8"><title>Commercial &amp; branded · Lili Gu</title><link rel="canonical" href="https://www.liligu.com/commercial"><meta http-equiv="refresh" content="0; url=/commercial"><a href="/commercial">Commercial &amp; branded work</a>\n')
+
+# ---- Old addresses that Google still remembers ----
+# Each one gets a tiny page that forwards to where that content lives now.
+OLD = {
+    "home": ("/", "Home"),                                          # Google Sites home page
+    "brand-marketing-portfolio": ("/commercial", "Commercial &amp; branded work"),  # Google Sites page name
+    "film-concept": ("/film", "Film &amp; video"),               # retired design concept
+}
+for old, (to, label) in OLD.items():
+    (root / f"{old}.html").write_text(f'<!doctype html><meta charset="utf-8"><title>{label} · Lili Gu</title><meta name="robots" content="noindex"><link rel="canonical" href="https://www.liligu.com{to}"><meta http-equiv="refresh" content="0; url={to}"><a href="{to}">{label}</a>\n')
+
+# Page-not-found: GitHub Pages shows 404.html for any address that doesn't exist.
+# Addresses with a stray slash or .html (liligu.com/film/, /about.html/) are sent to the real page;
+# anything else gets a friendly page with links instead of GitHub's plain error.
+known = {"": "/", "index": "/", "portfolio": "/commercial", "films": "/film", "brand": "/commercial", "other": "/other-work"}
+known.update({s: "/" + s for s, *_ in PAGES})
+known.update({o: t for o, (t, _) in OLD.items()})
+fix_js = '<script>\n(function(){var m=' + str(known).replace("'", '"').replace(" ", "") + ''';
+var p=location.pathname.toLowerCase().replace(/\\/+$/,"").replace(/\\.html?$/,"").replace(/^\\/+/,"");
+if(p in m)location.replace(m[p]+location.hash);})();
+</script>
+'''
+nf_body = '''  <section class="block" id="notfound">
+    <div class="wrap">
+      <h1>Page not found</h1>
+      <p>This page has moved or no longer exists. Try one of these instead:</p>
+      <ul>
+''' + "\n".join(f'        <li><a href="/{s}">{t}</a></li>' for s, _, _, t, *_ in PAGES) + '''
+        <li><a href="/">Home</a></li>
+      </ul>
+    </div>
+  </section>
+'''
+nf = page("Page not found · Lili Gu", "", "404", nf_body, [fix_js, fx_js])
+# served at any depth, so make relative links (img/…) resolve from the site root; keep it out of search
+nf = re.sub(r'<link rel="canonical"[^>]*>\n?', '', nf)
+nf = nf.replace("<head>", '<head>\n<base href="/">\n<meta name="robots" content="noindex">', 1)
+(root / "404.html").write_text(nf)
+
+# Tell Google which pages exist.
+(root / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + "".join(f"  <url><loc>https://www.liligu.com/{s}</loc></url>\n" for s in [""] + [p[0] for p in PAGES]) + "</urlset>\n")
+(root / "robots.txt").write_text("User-agent: *\nAllow: /\n\nSitemap: https://www.liligu.com/sitemap.xml\n")
