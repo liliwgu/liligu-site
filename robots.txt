@@ -1,4 +1,5 @@
 User-agent: *
-Allow: /
+# /_/ was the old Google Sites' internal error reporter (/_/view/jserror); nothing lives there now
+Disallow: /_/
 
 Sitemap: https://www.liligu.com/sitemap.xml

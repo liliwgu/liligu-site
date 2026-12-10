@@ -158,6 +158,7 @@ OLD = {
     "home": ("/", "Home"),                                          # Google Sites home page
     "brand-marketing-portfolio": ("/commercial", "Commercial &amp; branded work"),  # Google Sites page name
     "film-concept": ("/film", "Film &amp; video"),               # retired design concept
+    "bio": ("/about", "About"),                                  # Google Sites bio page
 }
 for old, (to, label) in OLD.items():
     (root / f"{old}.html").write_text(f'<!doctype html><meta charset="utf-8"><title>{label} · Lili Gu</title><meta name="robots" content="noindex"><link rel="canonical" href="https://www.liligu.com{to}"><meta http-equiv="refresh" content="0; url={to}"><a href="{to}">{label}</a>\n')
@@ -193,4 +194,4 @@ nf = nf.replace("<head>", '<head>\n<base href="/">\n<meta name="robots" content=
 # Tell Google which pages exist.
 (root / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <url><loc>https://www.liligu.com/{s}</loc></url>\n" for s in [""] + [p[0] for p in PAGES]) + "</urlset>\n")
-(root / "robots.txt").write_text("User-agent: *\nAllow: /\n\nSitemap: https://www.liligu.com/sitemap.xml\n")
+(root / "robots.txt").write_text("User-agent: *\n# /_/ was the old Google Sites' internal error reporter (/_/view/jserror); nothing lives there now\nDisallow: /_/\n\nSitemap: https://www.liligu.com/sitemap.xml\n")
