@@ -27,11 +27,13 @@
   #wperm .b{display:flex;gap:10px}#wperm button{flex:1;font:600 16px system-ui,sans-serif;border:0;border-radius:999px;padding:13px}#wperm .y{background:#fff;color:#141414}#wperm .n{background:#333;color:#fff}
   #lthelp{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font:14px system-ui,sans-serif;text-align:center;background:#141414;color:#fff;display:none}
   #lthelp a{color:#3ddc84}
+  #ltob{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482000;display:none;padding:7px 14px;border-radius:999px;background:#141414;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="ltboot">Loading…</div>
 <div id="wperm" role="dialog" aria-label="Watch notifications"><b>Turn on watch notifications</b><p id="wpermt"></p><div class="b"><button class="n" id="wpno">Not now</button><button class="y" id="wpyes">Allow</button></div></div>
+<div id="ltob" role="status"></div>
 <div id="lthelp" role="status">Can't reach your data. <a id="ltsignin" target="_blank" rel="noopener">Sign in to Google here</a>, then come back.</div>
 <script>
 /* Lili Training, run straight from liligu.com (2026-12-10).
@@ -53,13 +55,31 @@
   function rpc(fn,args){return new Promise(function(ok,no){var id=++seq;pend[id]={ok:ok,no:no};var m={type:'lt-rpc',id:id,fn:fn,args:args||[]};if(bw)post(m);else queue.push(m)})}
   window.addEventListener('message',function(e){
     if(!BRIDGE_RE.test(e.origin))return;var d=e.data||{};
-    if(d.type==='lt-bridge'){if(bw&&bw!==e.source)return;var first=!bw;bw=e.source;bo=e.origin;document.getElementById('lthelp').style.display='none';
+    if(d.type==='lt-bridge'){if(bw&&bw!==e.source)return;var first=!bw;bw=e.source;bo=e.origin;clearTimeout(rcT);document.getElementById('lthelp').style.display='none';obUi();
       queue.splice(0).forEach(post);if(first)onBridge();return}
     if(d.type==='lt-rpc-r'&&e.source===bw){var p=pend[d.id];if(!p)return;delete pend[d.id];if(d.ok)p.ok(d.v);else p.no(d.v)}
   });
   function bridgeFrame(){var f=document.createElement('iframe');f.id='ltbridge';f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.title='';
     f.src=EXEC+'?bridge=1';document.body.appendChild(f);
-    setTimeout(function(){if(!bw)document.getElementById('lthelp').style.display='block'},12000)}
+    setTimeout(function(){if(bw)return;if(navigator.onLine!==false)document.getElementById('lthelp').style.display='block';reconnect()},12000)}
+  /* ---- offline first (upgrade 4): every save goes to an outbox in this browser first and is sent when the sheet
+     can be reached. Offline, saves count as done right away; the app also shows them after a restart. ---- */
+  var OB='lt_outbox',infl={},rcT=0,NETRE=/NetworkError|HTTP 0|Failed to fetch|network|timed? ?out/i;
+  function obRead(){try{return JSON.parse(localStorage.getItem(OB)||'[]')||[]}catch(e){return []}}
+  function obSave(l){try{if(l.length)localStorage.setItem(OB,JSON.stringify(l));else localStorage.removeItem(OB)}catch(e){}}
+  function obDrop(k){obSave(obRead().filter(function(x){return x.k!==k}));obUi()}
+  function obUi(){var n=obRead().length,el=document.getElementById('ltob');if(!el)return;
+    if(n&&!bw){el.textContent='Offline · '+n+(n===1?' change':' changes')+' saved on this device';el.style.display='block'}else el.style.display='none'}
+  function sendW(x){infl[x.k]=1;return rpc('write',x.args).then(function(v){delete infl[x.k];obDrop(x.k);return v},
+    function(er){delete infl[x.k];if(NETRE.test(String(er))){goOffline();throw {retry:true}}obDrop(x.k);throw er})}
+  function flush(){return obRead().filter(function(x){return !infl[x.k]}).reduce(function(p,x){return p.then(function(){return sendW(x).catch(function(e){if(e&&e.retry)throw e})})},Promise.resolve())}
+  function applyOb(t){var l=obRead();if(!l.length)return t;try{var o=JSON.parse(t);l.forEach(function(x){JSON.parse(x.args[0]).forEach(function(op){var c=o[op.col]=o[op.col]||{};
+      if(op.op==='delete')delete c[op.id];else if(op.op==='update')c[op.id]=Object.assign(c[op.id]||{},op.data||{});else c[op.id]=op.data||{}})});return JSON.stringify(o)}catch(e){return t}}
+  function goOffline(){if(!bw)return;bw=null;obUi();reconnect()}
+  function reBridge(){var o=document.getElementById('ltbridge');if(o)o.remove();bridgeFrame()}
+  function reconnect(){clearTimeout(rcT);rcT=setTimeout(function(){if(bw)return;if(navigator.onLine===false)return reconnect();reBridge()},navigator.onLine===false?15000:4000)}
+  window.addEventListener('online',function(){if(!bw){clearTimeout(rcT);reBridge()}});
+  window.addEventListener('offline',function(){obUi()});
   var ALLOW=/^(getAll|driveToken|logGet|calPull)$/;
   function mkRun(s,f,u){return new Proxy({},{get:function(t,k){
     if(k==='withSuccessHandler')return function(x){return mkRun(x,f,u)};
@@ -68,6 +88,9 @@
     return function(){var a=[].slice.call(arguments);
       if(STG&&!ALLOW.test(k)){var keep=null;if(k==='write'){try{var ops=JSON.parse(a[0]).filter(function(o){return o.col==='errors'});if(ops.length)keep=[JSON.stringify(ops)]}catch(e){}}
         if(!keep){setTimeout(function(){if(s)s(null,u)},30);return}a=keep}
+      if(k==='write'&&!STG){var x={k:Date.now().toString(36)+Math.random().toString(36).slice(2,7),args:a,t:Date.now()},l=obRead();l.push(x);obSave(l);
+        if(!bw){obUi();setTimeout(function(){if(s)s(true,u)},0);return}
+        sendW(x).then(function(v){if(s)s(v,u)},function(er){if(er&&er.retry){if(s)s(true,u);return}if(f)f(new Error(String(er)),u)});return}
       rpc(String(k),a).then(function(v){if(s)s(v,u)},function(er){if(f)f(new Error(String(er)),u)})}}})}
 
   /* ---- google.script.history / url, mapped onto this page's real history ---- */
@@ -132,7 +155,7 @@
     return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
   function deflate(t){return new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(ab){var u=new Uint8Array(ab),s='';for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)})}
   function go(js){if(!js){fail('the app code is missing');return}if(js.slice(0,3)!=='gz:'){run(js);return}inflate(js.slice(js.indexOf(';')+1)).then(run,fail)}
-  function start(t){window.__ALL=t;var a=JSON.parse(t).appjs||{};var js='';for(var i=1;a[i]!=null;i++)js+=a[i];go(js)}
+  function start(t){t=applyOb(t);window.__ALL=t;var a=JSON.parse(t).appjs||{};var js='';for(var i=1;a[i]!=null;i++)js+=a[i];go(js)}
   var F0=window.fetch.bind(window);
   function stageStart(t){window.__ALL=t;window.fetch=function(u,o){var m=(o&&o.method||'GET').toUpperCase();
       if(m!=='GET'&&m!=='HEAD')return Promise.resolve(new Response('{}',{status:200,headers:{'Content-Type':'application/json'}}));return F0.apply(null,arguments)};
@@ -140,9 +163,9 @@
       .then(function(r){return r.json()}).then(function(j){var js='';(j.values||[]).forEach(function(r){js+=JSON.parse(r[0])});go(js)}).catch(fail)}
   function fresh(t){if(STG){if(!started){started=true;stageStart(t)}else window.__ALL=t;return}
     deflate(t).then(function(z){try{localStorage.setItem(K,z)}catch(e){try{localStorage.removeItem(K)}catch(e2){}}},function(){});
-    if(!started){started=true;start(t);return}window.__ALL=t;if(!window.__ltLoaded){window.__ltStale=false;return}
+    if(!started){started=true;start(t);return}window.__ALL=applyOb(t);if(!window.__ltLoaded){window.__ltStale=false;return}
     (function f(){if(window.__ltFresh)window.__ltFresh();else setTimeout(f,300)})()}
-  function onBridge(){rpc('__parts').then(function(p){
+  function onBridge(){flush().catch(function(){}).then(function(){return rpc('__parts')}).then(function(p){
       /* One-time move of this browser's settings from the old app frame (only keys not set here yet). */
       try{if(!localStorage.getItem('lt_moved')){Object.keys(p.ls||{}).forEach(function(k){if(localStorage.getItem(k)==null)localStorage.setItem(k,p.ls[k])});localStorage.setItem('lt_moved',String(Date.now()))}}catch(e){}
       var keep={css:p.css,cls:p.cls,title:p.title,ds:p.ds,body:p.body};try{localStorage.setItem(KP,JSON.stringify(keep))}catch(e){}
