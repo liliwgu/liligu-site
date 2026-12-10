@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<base target="_top">
+<title>Lili Training</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f6f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lili Training">
+<link rel="manifest" href="/training/manifest.json">
+<link rel="icon" href="/training/icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/training/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/training/apple-touch-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="ltcss"></style>
+<style>
+  #ltboot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,sans-serif;color:#77756d;background:#f7f6f1}
+  @media (prefers-color-scheme: dark){#ltboot{background:#111214;color:#8d8c86}}
+  #ltbridge{position:absolute;width:1px;height:1px;border:0;left:-9999px;top:0;visibility:hidden}
+  #wperm{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;padding:18px 18px calc(18px + env(safe-area-inset-bottom));font:16px/1.45 system-ui,sans-serif;background:#141414;color:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.3);display:none}
+  #wperm b{display:block;font-size:18px;margin-bottom:4px}#wperm p{margin:0 0 14px;color:#d8d8d2}
+  #wperm .b{display:flex;gap:10px}#wperm button{flex:1;font:600 16px system-ui,sans-serif;border:0;border-radius:999px;padding:13px}#wperm .y{background:#fff;color:#141414}#wperm .n{background:#333;color:#fff}
+  #lthelp{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;padding:10px 16px calc(10px + env(safe-area-inset-bottom));font:14px system-ui,sans-serif;text-align:center;background:#141414;color:#fff;display:none}
+  #lthelp a{color:#3ddc84}
+</style>
+</head>
+<body>
+<div id="ltboot">Loading…</div>
+<div id="wperm" role="dialog" aria-label="Watch notifications"><b>Turn on watch notifications</b><p id="wpermt"></p><div class="b"><button class="n" id="wpno">Not now</button><button class="y" id="wpyes">Allow</button></div></div>
+<div id="lthelp" role="status">Can't reach your data. <a id="ltsignin" target="_blank" rel="noopener">Sign in to Google here</a>, then come back.</div>
+<script>
+/* Lili Training, run straight from liligu.com (2026-12-10).
+   The app is the page itself (no Google frame around it), so scrolling, Back, text size and notifications behave like
+   any normal page. Data still lives in Lili's Google Sheet: a hidden 1-pixel Apps Script frame (exec?bridge=1, signed in
+   as Lili, "Only myself") answers this page's calls. It only talks to liligu.com. The app code and page styles come from
+   that frame too, so nothing private is stored in this public file. The last copy is kept in this browser, so the app
+   opens at once (even offline) and refreshes in the background. ?stage=1 runs the test copy (read-only). */
+(function(){
+  var EXEC='https://script.google.com/macros/s/AKfycby2R1ylSHmuFmuVKDcPR_M-JFHlC7KTQWSxwbXEdWEcGVc5v0fmECv1yHb3-qyss_dI/exec';
+  var BRIDGE_RE=/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/;
+  var K='lt_all_v1',KP='lt_parts_v1',ORIGIN=location.origin;
+  var STG=new URLSearchParams(location.search).get('stage')==='1';
+  var started=false,injected=false,bw=null,bo='',queue=[],pend={},seq=0,EN=0,DS='';
+  document.getElementById('ltsignin').href=EXEC;
+
+  /* ---- calls to the sheet go through the hidden frame ---- */
+  function post(m){bw.postMessage(m,bo)}
+  function rpc(fn,args){return new Promise(function(ok,no){var id=++seq;pend[id]={ok:ok,no:no};var m={type:'lt-rpc',id:id,fn:fn,args:args||[]};if(bw)post(m);else queue.push(m)})}
+  window.addEventListener('message',function(e){
+    if(!BRIDGE_RE.test(e.origin))return;var d=e.data||{};
+    if(d.type==='lt-bridge'){if(bw&&bw!==e.source)return;var first=!bw;bw=e.source;bo=e.origin;document.getElementById('lthelp').style.display='none';
+      queue.splice(0).forEach(post);if(first)onBridge();return}
+    if(d.type==='lt-rpc-r'&&e.source===bw){var p=pend[d.id];if(!p)return;delete pend[d.id];if(d.ok)p.ok(d.v);else p.no(d.v)}
+  });
+  function bridgeFrame(){var f=document.createElement('iframe');f.id='ltbridge';f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.title='';
+    f.src=EXEC+'?bridge=1';document.body.appendChild(f);
+    setTimeout(function(){if(!bw)document.getElementById('lthelp').style.display='block'},12000)}
+  var ALLOW=/^(getAll|driveToken|logGet|calPull)$/;
+  function mkRun(s,f,u){return new Proxy({},{get:function(t,k){
+    if(k==='withSuccessHandler')return function(x){return mkRun(x,f,u)};
+    if(k==='withFailureHandler')return function(x){return mkRun(s,x,u)};
+    if(k==='withUserObject')return function(x){return mkRun(s,f,x)};
+    return function(){var a=[].slice.call(arguments);
+      if(STG&&!ALLOW.test(k)){var keep=null;if(k==='write'){try{var ops=JSON.parse(a[0]).filter(function(o){return o.col==='errors'});if(ops.length)keep=[JSON.stringify(ops)]}catch(e){}}
+        if(!keep){setTimeout(function(){if(s)s(null,u)},30);return}a=keep}
+      rpc(String(k),a).then(function(v){if(s)s(v,u)},function(er){if(f)f(new Error(String(er)),u)})}}})}
+
+  /* ---- google.script.history / url, mapped onto this page's real history ---- */
+  var chg=null,popAt=0;
+  function loc(){var p={},ps={};new URLSearchParams(location.search).forEach(function(v,k){p[k]=v;(ps[k]=ps[k]||[]).push(v)});return {hash:location.hash.slice(1),parameter:p,parameters:ps}}
+  function href(h){return location.pathname+location.search+(h?'#'+h:'')}
+  window.addEventListener('popstate',function(e){popAt=Date.now();if(chg)chg({state:e.state&&e.state.lts||null,location:loc()})});
+  /* Back/forward also fires hashchange; the app already handled it through the change handler above. */
+  window.addEventListener('hashchange',function(e){if(Date.now()-popAt<800)e.stopImmediatePropagation()});
+  window.google={script:{run:mkRun(null,null,undefined),
+    history:{push:function(st,pr,h){history.pushState({lts:st},'',href(h))},replace:function(st,pr,h){history.replaceState({lts:st},'',href(h))},setChangeHandler:function(fn){chg=fn}},
+    url:{getLocation:function(cb){setTimeout(function(){cb(loc())},0)}},
+    host:{close:function(){},setHeight:function(){},setWidth:function(){},editor:{focus:function(){}}}}};
+
+  /* ---- messages the app used to send to the old front door ---- */
+  function toApp(m){window.postMessage(m,ORIGIN)}
+  var W={cur:'',timer:0};
+  function reg(){return navigator.serviceWorker?navigator.serviceWorker.ready:Promise.reject()}
+  function showN(n,buzz){if(!n||!window.Notification||Notification.permission!=='granted')return;
+    var key=n.title+'|'+n.body+'|'+(n.actions||[]).map(function(a){return a.action}).join(',');if(key===W.cur&&!buzz)return;W.cur=key;
+    reg().then(function(r){return r.showNotification(n.title,{body:n.body,tag:'lt-run',renotify:!!buzz,silent:!buzz,
+      vibrate:buzz?[400,150,400,150,400]:undefined,requireInteraction:true,icon:'/training/icon-192.png',badge:'/training/badge-96.png',
+      actions:(n.actions||[]).slice(0,2),data:{t:Date.now()}})}).catch(function(){})}
+  function clearN(){W.cur='';clearTimeout(W.timer);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
+  function askPerm(){var send=function(st){toApp({type:'lt-watch-perm',state:st})};
+    if(!window.Notification)return send('unsupported');
+    if(Notification.permission==='granted')return send('granted');
+    var box=document.getElementById('wperm'),t=document.getElementById('wpermt'),yes=document.getElementById('wpyes'),no=document.getElementById('wpno');
+    var denied=function(){t.textContent='Notifications are turned off for Lili Training. On your phone, press and hold the Lili Training icon, tap App info, then Notifications, and turn them on. Then tap the switch in Settings again.';yes.textContent='OK';yes.onclick=function(){box.style.display='none'};no.style.display='none';box.style.display='block'};
+    if(Notification.permission==='denied'){send('denied');denied();return}
+    no.style.display='';yes.textContent='Allow';t.textContent='Lili Training shows each step on your Pixel Watch as a notification, with a Done button, and buzzes when rest is over.';
+    no.onclick=function(){box.style.display='none'};
+    yes.onclick=function(){Notification.requestPermission().then(function(st){if(st==='denied')denied();else box.style.display='none';if(st!=='default')send(st)},function(){denied();send('denied')})};
+    box.style.display='block'}
+  window.__LT_DIRECT={up:function(d){d=d||{};
+    if(d.type==='lt-ready'){var b=document.getElementById('ltboot');if(b)b.remove();toApp({type:'lt-caps',back:1});return}
+    if(d.type==='lt-back'){var n=Math.min(Math.max(parseInt(d.n,10)||1,1),20);history.go(-n);return}
+    if(d.type==='lt-page'){document.title=d.title?d.title+' · Lili Training':'Lili Training';return}
+    if(d.type==='lt-watch-perm')return askPerm();
+    if(d.type==='lt-watch'){clearTimeout(W.timer);if(d.off)return clearN();showN(d.now,false);
+      if(d.at&&d.then){var ms=d.at-Date.now();if(ms<=0)showN(d.then,true);else W.timer=setTimeout(function(){showN(d.then,true)},ms)}}}};
+  if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='lt-watch-act'){W.cur='';toApp(d)}});
+    navigator.serviceWorker.register('/training/sw.js',{scope:'/training/'}).catch(function(){})}
+
+  /* ---- error reports (same as the Apps Script loader): saved to the sheet's 'errors' rows ---- */
+  function rep(m,st){try{m=String(m||'');if(!m||EN++>5||/ResizeObserver loop|^Script error/.test(m))return;st=String(st||'');
+    var s=m+'|'+(st.split('\n')[1]||''),h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;var id='e'+(h>>>0).toString(36),L={};
+    try{L=JSON.parse(localStorage.getItem('lt_errs')||'{}')}catch(e){}var o=L[id]||{n:0,first:Date.now()};o.n++;L[id]=o;try{localStorage.setItem('lt_errs',JSON.stringify(L))}catch(e){}
+    var d={msg:m.slice(0,300),stack:st.slice(0,900),build:String(window.__BUILD||''),stage:STG,direct:true,page:document.title,ua:navigator.userAgent.slice(0,160),w:innerWidth,dpr:devicePixelRatio,n:o.n,first:o.first,last:Date.now()};
+    rpc('write',[JSON.stringify([{op:'set',col:'errors',id:id,data:d}])]).catch(function(){})}catch(e){}}
+  window.addEventListener('error',function(e){rep(e.message,e.error&&e.error.stack||(e.filename+':'+e.lineno))});
+  window.addEventListener('unhandledrejection',function(e){var r=e.reason;rep(r&&r.message||String(r),r&&r.stack)});
+
+  /* ---- start ---- */
+  function fail(e){var v=document.getElementById('view')||document.getElementById('ltboot');if(v)v.textContent='Could not load the app: '+e+'. Reload to try again.'}
+  function inject(p){if(injected)return;injected=true;DS=p.ds||'';document.getElementById('ltcss').textContent=p.css||'';
+    document.body.className=p.cls||'';document.body.insertAdjacentHTML('afterbegin',p.body||'');if(p.title)document.title=p.title}
+  function run(js){var s=document.createElement('script');s.textContent=js;document.body.appendChild(s);if(STG)pill();
+    setTimeout(function(){var b=document.getElementById('ltboot');if(b)b.remove()},4000)}
+  function pill(){var p=document.createElement('div');p.textContent='Test copy · nothing is saved';p.style.cssText='position:fixed;z-index:99999;left:50%;top:6px;transform:translateX(-50%);background:#b45309;color:#fff;font:600 12px system-ui;padding:4px 10px;border-radius:999px;pointer-events:none';document.body.appendChild(p)}
+  function inflate(b64){var b=atob(b64),u=new Uint8Array(b.length);for(var k=0;k<b.length;k++)u[k]=b.charCodeAt(k);
+    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+  function deflate(t){return new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(ab){var u=new Uint8Array(ab),s='';for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)})}
+  function go(js){if(!js){fail('the app code is missing');return}if(js.slice(0,3)!=='gz:'){run(js);return}inflate(js.slice(js.indexOf(';')+1)).then(run,fail)}
+  function start(t){window.__ALL=t;var a=JSON.parse(t).appjs||{};var js='';for(var i=1;a[i]!=null;i++)js+=a[i];go(js)}
+  var F0=window.fetch.bind(window);
+  function stageStart(t){window.__ALL=t;window.fetch=function(u,o){var m=(o&&o.method||'GET').toUpperCase();
+      if(m!=='GET'&&m!=='HEAD')return Promise.resolve(new Response('{}',{status:200,headers:{'Content-Type':'application/json'}}));return F0.apply(null,arguments)};
+    rpc('driveToken').then(function(tok){return F0('https://sheets.googleapis.com/v4/spreadsheets/'+DS+'/values/appjs_stage!C1:C6?valueRenderOption=UNFORMATTED_VALUE',{headers:{Authorization:'Bearer '+tok}})})
+      .then(function(r){return r.json()}).then(function(j){var js='';(j.values||[]).forEach(function(r){js+=JSON.parse(r[0])});go(js)}).catch(fail)}
+  function fresh(t){if(STG){if(!started){started=true;stageStart(t)}else window.__ALL=t;return}
+    deflate(t).then(function(z){try{localStorage.setItem(K,z)}catch(e){try{localStorage.removeItem(K)}catch(e2){}}},function(){});
+    if(!started){started=true;start(t);return}window.__ALL=t;if(!window.__ltLoaded){window.__ltStale=false;return}
+    (function f(){if(window.__ltFresh)window.__ltFresh();else setTimeout(f,300)})()}
+  function onBridge(){rpc('__parts').then(function(p){
+      /* One-time move of this browser's settings from the old app frame (only keys not set here yet). */
+      try{if(!localStorage.getItem('lt_moved')){Object.keys(p.ls||{}).forEach(function(k){if(localStorage.getItem(k)==null)localStorage.setItem(k,p.ls[k])});localStorage.setItem('lt_moved',String(Date.now()))}}catch(e){}
+      var keep={css:p.css,cls:p.cls,title:p.title,ds:p.ds,body:p.body};try{localStorage.setItem(KP,JSON.stringify(keep))}catch(e){}
+      inject(keep);return rpc('getAll')}).then(fresh,function(e){if(!started)fail(e)})}
+  function boot(){if(!STG){var p=null,c=null;try{p=JSON.parse(localStorage.getItem(KP)||'null');c=localStorage.getItem(K)}catch(e){}
+      if(p&&c){inject(p);inflate(c).then(function(t){if(!started){started=true;window.__ltStale=true;start(t)}},function(){})}}
+    bridgeFrame()}
+  boot();
+})();
+</script>
+</body>
+</html>
