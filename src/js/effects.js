@@ -125,7 +125,11 @@ window.addEventListener('message',function(e){if(e.origin!=='https://player.vime
 if(!d||(d.event!=='timeupdate'&&d.event!=='play'))return;document.querySelectorAll('.mv[data-v] iframe').forEach(function(f){if(f.contentWindow!==e.source)return;var m=f.parentNode;if(d.event==='timeupdate'&&d.data&&d.data.seconds>(+m.dataset.t||0)+.05)m.classList.add('on');if(d.event!=='timeupdate'||!m.dataset.e||!d.data)return;if(d.data.seconds>=+m.dataset.e||d.data.seconds<(+m.dataset.t||0)-0.5)f.contentWindow.postMessage(JSON.stringify({method:'setCurrentTime',value:+m.dataset.t||0}),'https://player.vimeo.com')})});
 })();
 // self-hosted header loops: hold still when motion is reduced
-if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('.mv.hv video').forEach(function(v){v.removeAttribute('autoplay');v.pause()});
+// page-top loops (Film, Commercial): the still shows first; the video is fetched only after the rest of the page has loaded,
+// and not at all with reduced motion or data saver on
+(function(){var vs=document.querySelectorAll('.mv.hv video');if(!vs.length||matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData))return;
+function go(){vs.forEach(function(v){v.querySelectorAll('source[data-src]').forEach(function(s){s.src=s.getAttribute('data-src')});v.preload='auto';v.load();var p=v.play();if(p&&p.catch)p.catch(function(){})})}
+if(document.readyState==='complete')go();else addEventListener('load',go)})();
 // small clips: click (or Enter) opens the full video, bigger and with sound
 document.querySelectorAll('.mv[data-v]').forEach(function(m){if(m.closest('.bh')||m.classList.contains('lw-scan'))return;
 m.classList.add('pop');m.tabIndex=0;m.setAttribute('role','button');m.setAttribute('aria-label','Play the video bigger');
