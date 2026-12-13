@@ -304,6 +304,15 @@ h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,5vw,3.4rem);l
 .socials{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .socials a{display:flex;justify-content:space-between;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--line);text-decoration:none}
 .socials .s{font-family:var(--mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+/* Tim's watercolor social circles at the start of each row (Lili picked B, 2026-12-13); the logo is filled white inside the circle so it shows in dark mode */
+.socials a{align-items:center}
+.socials .l{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;row-gap:.15rem}
+.socials .si{display:block;width:58px;height:auto;margin:-8px -6px;transition:transform .35s cubic-bezier(.3,.7,.3,1.4),filter .35s}
+.socials a:hover .si,.socials a:focus-visible .si{transform:translateY(-4px) rotate(-6deg) scale(1.06);filter:saturate(1.15)}
+.socials .note{font-style:italic;font-size:.9rem;color:var(--muted)}
+.socials .s{white-space:nowrap}
+@media (max-width:600px){.socials .note{flex-basis:100%;padding-left:62px;margin-top:-.35rem;font-size:.85rem}}
+@media (prefers-reduced-motion:reduce){.socials .si{transition:none}}
 footer{padding-block:2.5rem;font-family:var(--mono);font-size:.74rem;color:var(--muted)}
 footer .frow{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 
