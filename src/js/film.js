@@ -41,7 +41,7 @@ function show(li){
   if(cur)cur.classList.remove("on");cur=li;li.classList.add("on");
   const f=FILMS[+li.dataset.i];
   const none=pvm.querySelector(".none");if(none)none.remove();
-  if(f.img){pimg.hidden=false;pimg.src=f.img.includes("/")?f.img:"img/"+f.img+".jpg";pimg.style.objectPosition=f.op||"";pimg.style.animation="none";void pimg.offsetWidth;pimg.style.animation="";}
+  if(f.img){pimg.hidden=false;pimg.src=f.img.includes("/")?f.img:"img/"+f.img+".webp";pimg.style.objectPosition=f.op||"";pimg.style.animation="none";void pimg.offsetWidth;pimg.style.animation="";}
   else{pimg.hidden=true;pvm.insertAdjacentHTML("beforeend",'<span class="none">'+esc(f.f)+'</span>');}
   Object.keys(frames).forEach(k=>{if(k!==f.v){frames[k].classList.remove("show");send(frames[k],"pause")}});
   if(moving&&f.v){let fr=frames[f.v];

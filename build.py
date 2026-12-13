@@ -29,14 +29,14 @@ def read(path):
 # ---- Pages -------------------------------------------------------------------
 # slug, nav label, page title, home tile image, description (for Google and link previews)
 PAGES = [
-    ("film", "Film", "Film & video", "haircut.jpg",
+    ("film", "Film", "Film & video", "haircut.webp",
      "Documentaries, narrative shorts, and experimental films by Lili Gu, with her full filmography."),
-    ("commercial", "Commercial", "Commercial & branded", "b-microsoft.jpg",
+    ("commercial", "Commercial", "Commercial & branded", "b-microsoft.webp",
      "Brand films, launch videos, social content, and how-to series Lili Gu has made for companies "
      "including Chan Zuckerberg Initiative, Lumafield, Smartsheet, and Microsoft."),
-    ("other-work", "Other work", "Other work", "dontgiveup.jpg",
+    ("other-work", "Other work", "Other work", "dontgiveup.webp",
      "Ceramics, collage, poetry performance, and food photography by Lili Gu."),
-    ("about", "About", "About", "portrait.jpg",
+    ("about", "About", "About", "portrait.webp",
      "About Lili Gu, a filmmaker, poet, and mixed media artist: artist statement, awards, fellowships, and roles."),
     ("press", "Press", "Press & readings", None,
      "Interviews, essays, features, and poetry readings featuring Lili Gu."),
