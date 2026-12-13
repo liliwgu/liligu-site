@@ -15,7 +15,7 @@ if(yt&&!/enablejsapi/.test(f.src))f.src=f.src+(f.src.indexOf('?')<0?'?':'&')+'en
 f.addEventListener('load',function(){try{if(yt){f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}else{['play','pause','finish'].forEach(function(n){f.contentWindow.postMessage(JSON.stringify({method:'addEventListener',value:n}),'https://player.vimeo.com')})}}catch(x){}});
 list.push(v);q()};})();
 (function(){var d=document.getElementById('sp-pop');if(!d||!d.showModal)return;var fr=d.querySelector('.rp-frame');
-document.querySelectorAll('.ph[data-embed]').forEach(function(b){b.addEventListener('click',function(){fr.innerHTML='<iframe src="'+b.dataset.embed+'" title="'+b.getAttribute('aria-label').replace(/^Play /,'')+'" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>';d.showModal();});});
+document.querySelectorAll('.ph[data-embed]').forEach(function(b){b.addEventListener('click',function(){fr.innerHTML='<iframe src="'+b.dataset.embed+'" title="'+b.querySelector('.cap').textContent+'" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>';d.showModal();});});
 d.addEventListener('close',function(){fr.innerHTML='';});d.querySelector('.rp-x').addEventListener('click',function(){d.close();});d.addEventListener('click',function(e){if(e.target===d)d.close();});})();
 document.querySelectorAll('.cs-strip').forEach(function(st){
   var w=document.createElement('div');w.className='cs-sw';st.parentNode.insertBefore(w,st);w.appendChild(st);
