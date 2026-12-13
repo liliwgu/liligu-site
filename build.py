@@ -8,7 +8,7 @@ Where things live (edit these, never the .html files at the top of the repo):
   src/parts/head.html     what goes at the top of every page (fonts, sharing image, theme switch)
   src/parts/footer.html   the footer on every page
   src/parts/popup.html    the pop-up video player on every page
-  src/site.css            the look of the whole site
+  src/site.css            the look of the whole site (src/fonts.css loads the fonts from fonts/)
   src/js/*.js             the moving parts (film.js = the filmography list and its data)
 
 The build writes index.html, film.html, commercial.html, other-work.html, about.html, press.html,
@@ -65,7 +65,7 @@ def asset(name, text):
     return f"/assets/{out}"
 
 
-CSS = asset("site.css", read("site.css"))
+CSS = asset("site.css", read("fonts.css") + read("site.css"))
 JS = {p.stem: asset(p.name, p.read_text()) for p in sorted((SRC / "js").glob("*.js"))}
 
 
