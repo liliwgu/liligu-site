@@ -1,0 +1,48 @@
+# Builds the site and checks it every time something changes.
+# - On a pull request: fails (red X) if the pages weren't rebuilt after editing src/, or if a page
+#   points to a missing image or file. Nothing goes live until it's merged.
+# - On main: if someone edited src/ but forgot to run build.py, it rebuilds the pages and saves them for you.
+name: Build and check site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the pages from src/
+        run: python3 build.py
+      - name: Check every page
+        run: python3 tools/check_site.py
+      - name: Pull request - make sure the built pages were committed
+        if: github.event_name == 'pull_request'
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::The pages are out of date. Run 'python3 build.py' and commit the results."
+            exit 1
+          fi
+      - name: Main - save rebuilt pages if they were out of date
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898499+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Rebuild pages from src/"
+            git push
+          fi
