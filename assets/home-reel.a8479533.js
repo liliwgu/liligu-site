@@ -2,8 +2,10 @@
 (function(){var st=document.querySelector('.stage');if(!st)return;var b=st.querySelector('.reel-embed .dim'),f=st.querySelector('.reel-embed iframe'),fig=st.querySelector('.reel-embed');
 var V='https://player.vimeo.com',ID='158287395';function send(m,v){try{f.contentWindow.postMessage(JSON.stringify(v===undefined?{method:m}:{method:m,value:v}),V)}catch(e){}}
 var calm=!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.connection&&navigator.connection.saveData);
-if(calm){b.addEventListener('click',function(){b.classList.add('gone');send('play');setTimeout(function(){b.remove()},400)});return}
-st.classList.add('roll');f.src=V+'/video/'+ID+'?background=1&dnt=1';f.title='Lili Gu film reel, playing silently';f.addEventListener('load',function(){send('addEventListener','timeupdate')});
+// the Vimeo player is only fetched when it's needed, so the first screen loads fast: when you press play,
+// or (with motion on) once you scroll it close to view, where it starts playing silently as before
+if(calm){b.addEventListener('click',function(){b.classList.add('gone');f.src=V+'/video/'+ID+'?autoplay=1&title=0&byline=0&portrait=0&dnt=1';setTimeout(function(){b.remove()},400)});return}
+st.classList.add('roll');var near=new IntersectionObserver(function(es){if(!es[0].isIntersecting)return;near.disconnect();f.src=V+'/video/'+ID+'?background=1&dnt=1'},{rootMargin:'0px 0px 20% 0px'});near.observe(fig);f.title='Lili Gu film reel, playing silently';f.addEventListener('load',function(){send('addEventListener','timeupdate')});
 var snd=st.querySelector('.rl-snd'),pz=st.querySelector('.rl-pz');snd.hidden=pz.hidden=false;var at=0,paused=false,sound=false,tick=false;
 addEventListener('message',function(e){if(e.origin!==V||e.source!==f.contentWindow)return;var d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(x){return}
 if(d&&(d.event==='timeupdate'||d.event==='playProgress')&&d.data)at=d.data.seconds});
