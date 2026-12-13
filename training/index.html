@@ -145,25 +145,28 @@
   window.addEventListener('unhandledrejection',function(e){var r=e.reason;rep(r&&r.message||String(r),r&&r.stack)});
 
   /* ---- start ---- */
-  function fail(e){var v=document.getElementById('view')||document.getElementById('ltboot');if(v)v.textContent='Could not load the app: '+e+'. Reload to try again.'}
+  function fail(e){var b=document.getElementById('ltboot');if(b)b.remove();var v=document.getElementById('view');if(!v){v=document.createElement('div');v.style.cssText='padding:24px;font:600 15px system-ui,sans-serif';document.body.appendChild(v)}v.textContent='Could not load the app: '+(e&&e.message||e)+'. Reload to try again.'}
   function inject(p){if(injected)return;injected=true;DS=p.ds||'';document.getElementById('ltcss').textContent=p.css||'';
     document.body.className=p.cls||'';document.body.insertAdjacentHTML('afterbegin',p.body||'');if(p.title)document.title=p.title}
   function run(js){var s=document.createElement('script');s.textContent=js;document.body.appendChild(s);if(STG)pill();
     setTimeout(function(){var b=document.getElementById('ltboot');if(b)b.remove()},4000)}
   function pill(){var p=document.createElement('div');p.textContent='Test copy · nothing is saved';p.style.cssText='position:fixed;z-index:99999;left:50%;top:6px;transform:translateX(-50%);background:#b45309;color:#fff;font:600 12px system-ui;padding:4px 10px;border-radius:999px;pointer-events:none';document.body.appendChild(p)}
-  function inflate(b64){var b=atob(b64),u=new Uint8Array(b.length);for(var k=0;k<b.length;k++)u[k]=b.charCodeAt(k);
-    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+  function inflate(b64){return new Promise(function(ok){ok(atob(b64))}).then(function(b){var u=new Uint8Array(b.length);for(var k=0;k<b.length;k++)u[k]=b.charCodeAt(k);
+    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()})}
   function deflate(t){return new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function(ab){var u=new Uint8Array(ab),s='';for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)})}
-  function go(js){if(!js){fail('the app code is missing');return}if(js.slice(0,3)!=='gz:'){run(js);return}inflate(js.slice(js.indexOf(';')+1)).then(run,fail)}
-  function start(t){t=applyOb(t);window.__ALL=t;var a=JSON.parse(t).appjs||{};var js='';for(var i=1;a[i]!=null;i++)js+=a[i];go(js)}
+  function unz(js){if(!js)return Promise.reject(new Error('the app code is missing'));if(js.slice(0,3)!=='gz:')return Promise.resolve(js);return inflate(js.slice(js.indexOf(';')+1))}
+  function go(js){return unz(js).then(run)}
+  function start(t){return new Promise(function(ok){t=applyOb(t);window.__ALL=t;var a=JSON.parse(t).appjs||{},c=[];for(var i=1;a[i]!=null;i++)c.push(a[i]);ok(c)}).then(function(c){
+    var n=c.length;function tryN(){return unz(c.slice(0,n).join('')).catch(function(e){if(n>1&&c.length-n<2){n--;return tryN()}throw e})}
+    return tryN().then(function(js){if(n<c.length)rep('appjs: ignored '+(c.length-n)+' extra code row(s)','');run(js)})})}
   var F0=window.fetch.bind(window);
   function stageStart(t){window.__ALL=t;window.fetch=function(u,o){var m=(o&&o.method||'GET').toUpperCase();
       if(m!=='GET'&&m!=='HEAD')return Promise.resolve(new Response('{}',{status:200,headers:{'Content-Type':'application/json'}}));return F0.apply(null,arguments)};
     rpc('driveToken').then(function(tok){return F0('https://sheets.googleapis.com/v4/spreadsheets/'+DS+'/values/appjs_stage!C1:C6?valueRenderOption=UNFORMATTED_VALUE',{headers:{Authorization:'Bearer '+tok}})})
-      .then(function(r){return r.json()}).then(function(j){var js='';(j.values||[]).forEach(function(r){js+=JSON.parse(r[0])});go(js)}).catch(fail)}
+      .then(function(r){return r.json()}).then(function(j){var js='';(j.values||[]).forEach(function(r){js+=JSON.parse(r[0])});return go(js)}).catch(fail)}
   function fresh(t){if(STG){if(!started){started=true;stageStart(t)}else window.__ALL=t;return}
     deflate(t).then(function(z){try{localStorage.setItem(K,z)}catch(e){try{localStorage.removeItem(K)}catch(e2){}}},function(){});
-    if(!started){started=true;start(t);return}window.__ALL=applyOb(t);if(!window.__ltLoaded){window.__ltStale=false;return}
+    if(!started){started=true;start(t).catch(fail);return}window.__ALL=applyOb(t);if(!window.__ltLoaded){window.__ltStale=false;return}
     (function f(){if(window.__ltFresh)window.__ltFresh();else setTimeout(f,300)})()}
   function onBridge(){flush().catch(function(){}).then(function(){return rpc('__parts')}).then(function(p){
       /* One-time move of this browser's settings from the old app frame (only keys not set here yet). */
@@ -171,7 +174,7 @@
       var keep={css:p.css,cls:p.cls,title:p.title,ds:p.ds,body:p.body};try{localStorage.setItem(KP,JSON.stringify(keep))}catch(e){}
       inject(keep);return rpc('getAll')}).then(fresh,function(e){if(!started)fail(e)})}
   function boot(){if(!STG){var p=null,c=null;try{p=JSON.parse(localStorage.getItem(KP)||'null');c=localStorage.getItem(K)}catch(e){}
-      if(p&&c){inject(p);inflate(c).then(function(t){if(!started){started=true;window.__ltStale=true;start(t)}},function(){})}}
+      if(p&&c){inject(p);inflate(c).then(function(t){if(!started){started=true;window.__ltStale=true;return start(t).catch(function(e){started=false;window.__ltStale=false;try{localStorage.removeItem(K)}catch(e2){}rep('cache start: '+(e&&e.message||e),'')})}},function(){})}}
     bridgeFrame()}
   boot();
 })();
