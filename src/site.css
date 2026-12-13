@@ -55,6 +55,7 @@ nav a:hover{color:var(--ink)}
 .hero-grid > div:first-child{grid-column:1 / -1}
 .eyebrow{font-family:var(--mono);font-size:.76rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 1.2rem}
 h1.name{margin:0;line-height:0}
+h1.eyebrow{margin:0;font-weight:inherit;line-height:inherit}
 h1.name img{width:100%;height:auto;display:block}
 h1.name .ttl{position:relative;display:block}
 h1.name .ttl .sp{position:absolute;top:0;left:0;width:100%;height:auto}
@@ -169,7 +170,7 @@ main.inner section.block:not(:has(> .bh)){padding-top:clamp(2.5rem,5vw,4rem)}
 #about .sec-head{margin-bottom:clamp(1.8rem,4vw,2.8rem)}
 footer .dv{margin-bottom:1.5rem}
 .sec-head:not(.dvh){display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:2.2rem}
-h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.03em;line-height:1;margin:0;text-wrap:balance}
+h1,h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.03em;line-height:1;margin:0;text-wrap:balance}
 .sec-note{font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;color:var(--muted);margin:0}
 
 /* now: works in progress */
@@ -429,12 +430,12 @@ main.inner section.block:has(> .bh){padding-top:0}
 .bh .mv.wash{filter:none}
 
 /* 2026-11-26 picks (Lili): painted page titles, watercolor sweep in the big words, awards blur into focus, even logo spacing, IG-style video hover, Egg of the Day wall */
-.bh-w.sweep,.sec-head h2.sweep{color:transparent;-webkit-background-clip:text;background-clip:text;background-repeat:no-repeat;background-image:url(/img/wc-edge.webp),url(/img/wc-fill.webp);background-size:300% 100%,100% 100%;background-position:100% 0,0 0}
-.sec-head h2.sweep.filled{-webkit-text-stroke:0}
+.bh-w.sweep,.sec-head .sweep{color:transparent;-webkit-background-clip:text;background-clip:text;background-repeat:no-repeat;background-image:url(/img/wc-edge.webp),url(/img/wc-fill.webp);background-size:300% 100%,100% 100%;background-position:100% 0,0 0}
+.sec-head .sweep.filled{-webkit-text-stroke:0}
 #brand .bh-w.sweep{background-image:linear-gradient(100deg,#1d6fd6 0%,#27b6e8 16%,#30e0c4 30%,#f2f6f7 40%,#f2f6f7 100%);background-size:300% 100%}
-.sec-head h2.sweep{padding-bottom:.08em;transition:background-position 2.2s cubic-bezier(.35,.55,.2,1) .05s,-webkit-mask-position 2.2s cubic-bezier(.35,.55,.2,1) .05s,mask-position 2.2s cubic-bezier(.35,.55,.2,1) .05s}
+.sec-head .sweep{padding-bottom:.08em;transition:background-position 2.2s cubic-bezier(.35,.55,.2,1) .05s,-webkit-mask-position 2.2s cubic-bezier(.35,.55,.2,1) .05s,mask-position 2.2s cubic-bezier(.35,.55,.2,1) .05s}
 /* light mode: no outline and nothing under the fill, so About Lili and Press & readings paint in as the watercolor edge crosses them (Lili picked A, 2026-11-26) */
-.sec-head h2.sweep{background-image:url(/img/wc-fill.webp);background-size:100% 100%;-webkit-mask:url(/img/wc-mask.webp) no-repeat 100% 0 / 300% 100%;mask:url(/img/wc-mask.webp) no-repeat 100% 0 / 300% 100%}
+.sec-head .sweep{background-image:url(/img/wc-fill.webp);background-size:100% 100%;-webkit-mask:url(/img/wc-mask.webp) no-repeat 100% 0 / 300% 100%;mask:url(/img/wc-mask.webp) no-repeat 100% 0 / 300% 100%}
 /* the title shows right away in ink (light ink in dark mode), then the watercolor sweeps over it and the ink fades out underneath (Lili picked A, 2026-11-26) */
 .sec-head .tw{display:inline-grid}
 /* small mono aside in the upper right of a plain section head, like the .bh-l2 labels on the photo headers */
