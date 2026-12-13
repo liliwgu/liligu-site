@@ -39,9 +39,9 @@ PAGES = [
     ("about", "About", "About", "portrait.jpg",
      "About Lili Gu, a filmmaker, poet, and mixed media artist: artist statement, awards, fellowships, and roles."),
     ("press", "Press", "Press & readings", None,
-     "Interviews, articles, screenings, and poetry readings featuring Lili Gu."),
+     "Interviews, essays, features, and poetry readings featuring Lili Gu."),
     ("contact", "Contact", "Contact", None,
-     "Get in touch with Lili Gu about film, video, and commercial projects."),
+     "Get in touch with Lili Gu, or find her on Instagram, LinkedIn, and Twitter."),
 ]
 HOME_DESC = "Lili Gu is a West Coast-based filmmaker, poet, and aspiring mixed media artist."
 
