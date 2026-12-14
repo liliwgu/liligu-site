@@ -252,23 +252,19 @@ h1.name .ttl > .st{position:absolute;display:block;pointer-events:none}
 .reel-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .reel-embed .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .reel-embed iframe:not([src]){visibility:hidden}
-.reel-embed .dim{position:absolute;inset:0;border:0;padding:0;cursor:pointer;background:rgba(7,16,22,.3);transition:background .25s,opacity .35s}
-.reel-embed .dim:hover,.reel-embed .dim:focus-visible{background:rgba(7,16,22,.2)}
+/* Tim's watercolor FILM REEL card is the cover (Lili picked A, 2026-12-14); it leans in on hover and fades away when the reel starts */
+.reel-embed .poster{transition:transform .6s cubic-bezier(.2,.7,.2,1),filter .4s,opacity .4s}
+.reel-embed .dim{position:absolute;inset:0;border:0;padding:0;cursor:pointer;background:transparent;transition:opacity .4s}
+.reel-embed .frame:hover .poster,.reel-embed .frame:has(.dim:focus-visible) .poster{transform:scale(1.03);filter:saturate(1.12) brightness(1.03)}
 .reel-embed .dim:focus-visible{outline:3px solid var(--teal);outline-offset:-3px}
-.reel-embed .dim.gone{opacity:0;pointer-events:none}
+.reel-embed.playing .poster,.reel-embed.playing .dim{opacity:0;pointer-events:none}
 .reel-embed figcaption{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1.5rem;margin-top:.8rem;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .reel-embed figcaption a{color:inherit}
-/* home stage: LILI GU holds the first screen; the reel rises up from below as you scroll, playing silently */
+/* home stage: LILI GU holds the first screen; the reel (Tim's FILM REEL card until you press play) rises up from below as you scroll */
 .stage{width:min(calc(100% - 32px),1600px,calc((100svh - 210px) * 16 / 9));min-width:min(calc(100% - 32px),1128px);margin-inline:auto}
 .screen{position:relative}
 .rl-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.4rem}
-.rl-ctl button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:.45rem}
-.rl-ctl button:hover{color:var(--ink)}
-.rl-snd .pl{width:0;height:0;border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent currentColor}
-.roll .reel-embed .dim{display:none}
 .stage:not(.roll) .reel-embed{margin-top:clamp(1.5rem,3vw,2.5rem)}
-.roll .reel-embed .frame iframe{pointer-events:none}
-.roll.sound .reel-embed .frame iframe{pointer-events:auto}
 .roll .screen h1.name{display:flex;align-items:center;min-height:max(0px,calc(100svh - 190px))}
 /* breathing room: LILI GU alone on the first screen, then the reel, then the way into the rest of the site */
 .roll .reel-embed{margin-top:clamp(3rem,9vh,7rem)!important}
@@ -276,13 +272,11 @@ h1.name .ttl > .st{position:absolute;display:block;pointer-events:none}
 .roll .screen h1.name .ttl{width:100%}
 .roll .reel-embed{margin-top:clamp(1rem,2vw,1.5rem);--p:0;transform:translate3d(0,calc((1 - var(--p)) * 110px),0) scale(calc(.8 + var(--p) * .2));transform-origin:50% 100%;opacity:calc(.25 + var(--p) * .75);will-change:transform,opacity}
 .roll .reel-embed figcaption{opacity:calc((var(--p) - .7) * 3.4)}
-/* overscan the silent loop a touch so no hairline of the player shows at the frame edge */
-.roll:not(.sound) .reel-embed .frame iframe{transform:scale(1.025)}
-/* spotlight: the rest of the page dims while the reel is fully in view and playing */
+/* spotlight: the rest of the page dims while the reel is playing and fully in view */
 .spot{position:fixed;inset:0;background:rgb(3,9,13);opacity:calc(var(--spot,0) * .84);pointer-events:none;z-index:0}
 .roll .reel-embed{position:relative;z-index:1}
 .reel-embed figcaption{transition:color .4s}
-.lit .reel-embed figcaption,.lit .reel-embed figcaption button:hover{color:rgba(235,246,250,.82)}
+.lit .reel-embed figcaption{color:rgba(235,246,250,.82)}
 header.site{transition:opacity .3s}
 html.spotlit header.site{opacity:calc(1 - var(--spot,0) * .8)}
 .spot-all{position:fixed;inset:0;background:rgb(3,9,13);opacity:0;pointer-events:none;z-index:7;transition:opacity .35s}
