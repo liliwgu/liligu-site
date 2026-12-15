@@ -1,40 +1,448 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HL Logger</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HL Logger">
 <link rel="manifest" href="/logger/manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta charset="utf-8">
+<script>try{var t=localStorage.getItem('hlTheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-  html,body{margin:0;height:100%;background:#ffffff}
-  @media (prefers-color-scheme: dark){html,body{background:#121314}}
-  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
-  #help{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));padding:8px 8px 8px 14px;font:14px system-ui,sans-serif;background:#1a1a1a;color:#fff;border-radius:12px;display:none;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
-  #help span{flex:1}
-  #help button{background:none;border:0;color:#fff;font-size:22px;width:40px;height:40px;cursor:pointer}
-  #help a{color:#ff8a75}
+/* HL Logger · Healthy Lili 3's own colors: grey info panels, PROCESSING purple, OTHER red, TRAINING green, yellow totals */
+:root{--bg:#ffffff;--ink:#1a1a1a;--mute:#5f5f5f;--line:#e2e2e2;--field:#ffffff;--info:#f3f3f3;--yellow:#fff2cc;--pr:#b3261e;
+  --blue:#5b95f9;--blue2:#a4d0ff;--green:#63d297;--green2:#87edb5;--purple:#8989eb;--purple2:#acaaff;--red:#ff5f52;--red2:#ff8d8d}
+:root{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8}}
+.theme{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 18px;font-size:13px;color:var(--mute)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{min-height:34px;padding:0 14px;border-radius:999px;font-size:13px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+html{touch-action:manipulation}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif}
+main{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+h2{font-size:15px;font-weight:700;margin:0 0 10px}
+.head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.nav{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.nav:disabled{opacity:.35}
+.when{display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
+.when small{font-size:12px;color:var(--mute)}.when span{font-size:17px;font-weight:700}
+.when input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+input,select,textarea{font:16px Arial,Helvetica,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:0 10px;width:100%;min-height:44px}
+textarea{padding:9px 10px;resize:vertical;min-height:72px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:0;border-color:transparent}
+label{display:block;font-size:12px;font-weight:700;margin:0 0 4px}
+button{font:700 14px Arial,Helvetica,sans-serif;color:var(--ink);background:none;border:0;min-height:44px;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+.acc{text-decoration:underline;text-underline-offset:4px}
+.pill{border-radius:999px;min-height:52px;padding:0 20px;font-size:16px}
+.dark,.red{background:var(--ink);color:var(--bg)}
+.card{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.card .t{display:flex;flex-direction:column;gap:2px;flex:1}.card .t small{font-size:12px;color:var(--mute);font-weight:400}
+.add{background:var(--field);border:1px solid #cfcfcf;border-radius:999px;min-height:34px;padding:0 12px;font-size:13px;white-space:nowrap}
+.item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 60px 56px 30px;gap:6px;align-items:center;margin-bottom:8px}
+@media (max-width:430px){.item{grid-template-columns:minmax(0,1fr) 60px 56px 30px}.item .nm{grid-column:1/-1}}
+.lift{display:grid;grid-template-columns:minmax(0,1fr) 84px 30px;gap:6px;align-items:center}
+.lift small{grid-column:1/-1;font-size:12px;color:var(--mute);margin:2px 0 8px 2px}.lift small.pr{color:var(--pr);font-weight:700}
+.x{color:var(--mute);font-size:22px;font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #cfcfcf;border-radius:999px;min-height:38px;padding:0 14px;font-size:13px;background:var(--field)}
+.chip.on{background:var(--green);border-color:var(--green);color:#1a1a1a}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.f{margin-top:10px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.logged{font-size:14px;white-space:pre-wrap;margin:0}
+.meta{font-size:12px;color:var(--mute);margin:6px 0 0}
+details{margin-top:10px}
+details summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-size:14px;font-weight:700;list-style:none;border-top:1px solid var(--line)}
+details summary::after{content:"›";color:var(--mute)}details[open] summary::after{transform:rotate(90deg)}
+.plan{list-style:none;margin:0 0 12px;padding:0;font-size:14px}.plan li{padding:7px 0;border-bottom:1px solid var(--line)}
+.msg{font-size:14px;color:var(--mute);margin:10px 0 0}.msg.err{color:var(--pr)}.msg.ok{color:var(--ink);font-weight:700}
+.hidden{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* info panels at the top (sheet grey); Needs you uses the sheet's yellow highlight */
+html,body{overscroll-behavior-y:none}
+.needs{margin-bottom:10px}
+.nbar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--yellow);color:var(--ink);border-radius:10px;padding:0 12px;min-height:44px;font-size:14px;text-align:left}
+.nbar #nAuto{font-weight:400;font-size:12px;color:var(--mute)}
+.nbar::after{content:"▾";color:var(--mute);font-size:12px}.nbar[aria-expanded=true]::after{content:"▴"}
+.nc{border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:8px;background:var(--field)}
+.nc .tt{font-size:14px;font-weight:700}.nc .mm{font-size:12px;color:var(--mute)}
+.vd{font-size:12px;margin-top:6px;padding:6px 8px;border-radius:6px;line-height:1.35}
+.vd.likely,.vd.same{background:rgba(99,210,151,.18)}.vd.new{background:var(--yellow)}
+.nb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.nb .add{min-height:34px}
+.nc.gone{display:none}
+#autoList .nc{opacity:.85}
+.today{margin-bottom:18px}
+.drow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.drow:first-child{border-top:0}.drow .w{font-size:12px;color:var(--mute);text-align:right;white-space:nowrap}
+.drow.found span:first-child{color:var(--mute)}
+.mini{background:var(--info);border-radius:10px;padding:10px 12px;font-size:14px}
+.mini h2{font-size:11px;font-weight:700;color:var(--mute);margin:0 0 2px;display:flex;justify-content:space-between;align-items:center}
+.mini h2 button{min-height:30px;font-size:12px}
+.mini .card{padding:7px 10px;margin:6px 0 0;font-size:13px}
+.mini .add{min-height:30px;padding:0 10px;font-size:12px}
+/* What did you do: small dark panel */
+.ask{background:#1a1a1a;color:#fff;border-radius:10px;padding:10px 12px;margin-bottom:18px}
+.ask .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.ask h1{font-size:16px;font-weight:700;margin:0}.ask .top span{font-size:11px;color:#bdbdbd}
+#say{background:#2b2b2b;color:#fff;border:0;min-height:56px;font-size:15px}
+#say::placeholder{color:#9a9a9a}
+#parse{display:block;margin:8px 0 0 auto;background:#fff;color:#1a1a1a;border-radius:999px;min-height:36px;padding:0 16px;font-size:13px}
+.ask .msg{color:#d0d0d0;font-size:13px}
+/* sheet sections with header bars */
+.sec{border:1px solid var(--c2);border-radius:12px;overflow:hidden;margin-bottom:18px}
+.sec>h2{background:var(--c1);color:#1a1a1a;font-size:15px;margin:0;padding:9px 14px}
+.sec .body{padding:12px 14px 14px}
+.sub{background:var(--c2);color:#1a1a1a;font-size:12px;font-weight:700;padding:5px 10px;border-radius:6px;margin:14px 0 10px}
+.sec .body>.sub:first-child{margin-top:0}
+.processing{--c1:var(--purple);--c2:var(--purple2)}.other{--c1:var(--red);--c2:var(--red2)}.training{--c1:var(--green);--c2:var(--green2)}
+.foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:5}
+body.typing .foot{position:static}
+.sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:85vh;border-radius:18px 18px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet h2{margin:0;font-size:16px}
+.sheet .plan{overflow:auto;margin:0;flex:1 1 auto}
+.sheet .msg{margin:0}
+button:disabled{opacity:.55;cursor:default}
+.card.gone{opacity:.4;pointer-events:none}
+.lg{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+.lg summary{min-height:30px;border:0;font-size:12px;font-weight:700;color:var(--ink);display:block}
+.lg summary::after{content:" ▾";color:var(--mute)}.lg[open] summary::after{content:" ▴";transform:none}
+.lg summary span{font-weight:400;color:var(--mute)}
+.lg pre{white-space:pre-wrap;font:12px/1.45 Arial,Helvetica,sans-serif;margin:4px 0 0;color:var(--ink)}
+.dupe{font-size:12px;font-weight:700;color:var(--pr);margin-top:4px}
+.plan li.ch{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;padding:10px 0}
+.plan li.ch input[type=checkbox]{width:22px;min-height:22px;height:22px;margin:2px 0 0}
+.ch .lab{font-size:13px;font-weight:700}.ch .was{font-size:12px;color:var(--mute);white-space:pre-wrap}
+.ch .warn{font-size:12px;color:var(--pr);margin-top:3px}
+.ch .seg{display:inline-flex;margin-top:6px}.ch .seg button{min-height:30px;padding:0 12px;font-size:12px}
+.ch .val{margin-top:6px}.ch .val input{min-height:38px}.ch .val textarea{min-height:56px}
+.ch.off .lab{text-decoration:line-through;color:var(--mute)}.ch.off .seg,.ch.off .val,.ch.off .warn{display:none}
 </style>
 </head>
 <body>
-<iframe id="app" src="https://script.google.com/macros/s/AKfycbzimv6PBgadLkcRFxXK2idqwy37m6olN6peDak48ZTyY9McYx8NTehDwCAeD97Kl4QY4Q/exec" allow="clipboard-write" title="HL Logger"></iframe>
-<div id="help" role="status"><span>Still loading? <a href="https://script.google.com/macros/s/AKfycbzimv6PBgadLkcRFxXK2idqwy37m6olN6peDak48ZTyY9McYx8NTehDwCAeD97Kl4QY4Q/exec" target="_blank" rel="noopener">Sign in to Google here</a>, then come back.</span><button id="helpX" aria-label="Close">×</button></div>
+<main>
+  <div class="head">
+    <button class="nav" id="prev" aria-label="Previous day"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button>
+    <div class="when"><small id="whenSub">Loading…</small><span id="whenDay">—</span><input type="date" id="date" aria-label="Pick a day"></div>
+    <button class="nav" id="next" aria-label="Next day"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button>
+  </div>
+
+<div class="mini hidden" id="connect" style="margin-bottom:12px"><b>Connect this device</b><p class="meta" style="margin:4px 0 0">Google needs you signed in once. <a href="https://script.google.com/macros/s/AKfycbzimv6PBgadLkcRFxXK2idqwy37m6olN6peDak48ZTyY9McYx8NTehDwCAeD97Kl4QY4Q/exec?pair=1" target="_blank" rel="opener">Connect</a>, then come back and reload.</p></div>
+  <section class="needs hidden" id="needs" aria-label="Needs you">
+    <button class="nbar" id="nbar" aria-expanded="false"><span id="nTitle">Needs you</span><span id="nAuto"></span></button>
+    <div id="nBody" class="hidden"><div id="inbox"></div><button class="acc hidden" id="autoBtn" style="font-size:13px"></button><div id="autoList" class="hidden"></div><p class="meta" id="inboxMsg"></p></div>
+  </section>
+  <section class="mini today" aria-labelledby="dayH">
+    <h2><span id="dayH">THIS DAY</span><button class="acc" id="pull">Check again</button></h2>
+    <div id="dayRows"><p class="meta">Loading…</p></div><div id="srcList"></div>
+    <p class="meta" id="exMeta"></p><p class="meta" id="srcMsg"></p>
+  </section>
+
+  <section class="ask">
+    <div class="top"><h1>What did you do?</h1><span>fills in the form below</span></div>
+    <label for="say" class="vh">What did you do?</label>
+    <textarea id="say" placeholder="Lift 6:10–7:25, HR 118, back squat 135, then 20 min yoga. Weight 109.4"></textarea>
+    <button id="parse">Fill in</button>
+    <p class="msg" id="parseMsg"></p>
+  </section>
+
+  <section class="sec processing" aria-labelledby="procH">
+    <h2 id="procH">PROCESSING</h2>
+    <div class="body">
+      <label for="feel">how I feel</label><input id="feel">
+      <label for="events" class="f">life events &amp; experiments</label><textarea id="events" style="min-height:60px"></textarea>
+      <div class="sub">CRY</div>
+      <div class="g2">
+        <div><label for="cryN">#</label><input id="cryN" inputmode="numeric"></div>
+        <div><label for="cryType">type</label><input id="cryType" placeholder="release, sad…"></div>
+      </div>
+      <label for="cryWhy" class="f">reason</label><textarea id="cryWhy" style="min-height:56px"></textarea>
+    </div>
+  </section>
+
+  <section class="sec other" aria-labelledby="otherH">
+    <h2 id="otherH">OTHER</h2>
+    <div class="body">
+      <div class="g2">
+        <div><label for="weight">weight (lb)</label><input id="weight" inputmode="decimal"></div>
+        <div><label for="period">period</label><input id="period" inputmode="decimal" placeholder="1, 2…"></div>
+      </div>
+      <label for="treat" class="f">treatment</label><input id="treat" placeholder="PT, therapy, allergist…">
+      <label for="drugs" class="f">drugs</label><input id="drugs">
+      <div class="g2 f">
+        <div><label for="drn">drinks #</label><input id="drn" inputmode="numeric"></div>
+        <div><label for="drt">drinks type</label><input id="drt"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec training" aria-labelledby="wkH">
+    <h2 id="wkH">TRAINING</h2>
+    <div class="body">
+      <div class="sub">WORKOUT</div>
+      <div id="items"></div>
+      <button class="acc" id="addItem">+ Add a workout</button>
+      <label for="desc" class="f">description</label>
+      <textarea id="desc" placeholder="Lift (1 hr 20 mins) — watch avg HR 115"></textarea>
+      <div class="sub">PLAYING</div>
+      <div class="chips" id="flags"></div>
+      <div class="sub">LIFTS</div>
+      <div id="lifts"></div>
+      <div class="row"><button class="acc" id="addLift">+ Add a lift</button><button class="acc" id="findLifts">Find lifts in the description</button></div>
+      <p class="meta" id="liftMsg">Working weight in lb. PRs update on their own.</p>
+      <div class="sub">RUNNING</div>
+      <div class="g2">
+        <div><label for="dist">distance (mi)</label><input id="dist" inputmode="decimal"></div>
+        <div><label for="pace">pace (/mi)</label><input id="pace" placeholder="9:12"></div>
+      </div>
+      <details><summary>SPEED TESTS</summary><div class="g3" id="speed"></div></details>
+    </div>
+  </section>
+
+  <div class="theme" role="group" aria-labelledby="themeL">
+    <span id="themeL">Appearance</span>
+    <div class="seg" id="themeSeg"><button data-t="system">System</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+  </div>
+
+  <div class="foot">
+    <div class="row" id="reviewRow" style="flex-wrap:nowrap;gap:10px"><button class="pill dark" id="review" style="flex:1">Review &amp; save</button><button id="clear" style="padding:0 12px">Clear</button></div>
+    <p class="msg" id="saveMsg"></p>
+  </div>
+  <div class="sheetBg hidden" id="planBox" role="dialog" aria-modal="true" aria-labelledby="planH">
+    <div class="sheet">
+      <h2 id="planH">These changes will be written</h2>
+      <p class="meta" style="margin:-6px 0 0">Edit a value, or untick a row to skip it.</p>
+      <ul class="plan" id="plan"></ul>
+      <p class="msg" id="planMsg"></p>
+      <div class="row" style="flex-wrap:nowrap;gap:10px"><button class="pill dark" id="write" style="flex:1">Write to Healthy Lili 3</button><button id="back" style="padding:0 12px">Back</button></div>
+    </div>
+  </div>
+</main>
 <script>
-  // If Google asks to sign in, it refuses to show inside a frame. Offer a way out after a while.
-  // It sits at the top and goes away by itself once the app loads, so it never covers the app's buttons.
-  var help=document.getElementById('help'),loaded=false;
-  function hide(){help.style.display='none'}
-  document.getElementById('app').addEventListener('load',function(){loaded=true;hide()});
-  document.getElementById('helpX').addEventListener('click',hide);
-  setTimeout(function(){if(!loaded)help.style.display='flex'},20000);
-  if('serviceWorker' in navigator){navigator.serviceWorker.register('/logger/sw.js',{scope:'/logger/'}).catch(function(){})}
+// Talks to Healthy Lili 3 through Google Apps Script. Each device pairs once, by itself:
+// a hidden frame opens Lili's private Apps Script page (only works while she's signed in to Google),
+// which hands this page a key that is kept only on this device.
+(function(){
+  var PAIR='https://script.google.com/macros/s/AKfycbzimv6PBgadLkcRFxXK2idqwy37m6olN6peDak48ZTyY9McYx8NTehDwCAeD97Kl4QY4Q/exec?pair=1';
+  var get=function(k){try{return localStorage.getItem(k)}catch(e){return null}}, set=function(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+  var pairing=null;
+  function pair(){
+    if(pairing)return pairing;
+    pairing=new Promise(function(ok,no){
+      var f=document.createElement('iframe');f.src=PAIR;f.title='Connecting';f.style.cssText='position:absolute;width:1px;height:1px;border:0;opacity:0;left:-9px';
+      var done=false,t=setTimeout(function(){if(done)return;done=true;f.remove();showConnect();no(new Error('Couldn\'t connect to Google. Use the "Connect" link at the top, then come back.'))},25000);
+      function onMsg(ev){var h='';try{h=new URL(ev.origin).hostname}catch(e){}
+        if(!/\.googleusercontent\.com$|^script\.google\.com$/.test(h))return;
+        var d=ev.data||{};if(!d.hlKey||!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(d.hlApi||''))return;
+        if(done)return;done=true;clearTimeout(t);window.removeEventListener('message',onMsg);f.remove();
+        set('hlKey',d.hlKey);set('hlApi',d.hlApi);hideConnect();ok();}
+      window.addEventListener('message',onMsg);document.body.appendChild(f);
+    });
+    pairing.catch(function(){}).then(function(){pairing=null});
+    return pairing;
+  }
+  function showConnect(){var c=document.getElementById('connect');if(c)c.classList.remove('hidden')}
+  function hideConnect(){var c=document.getElementById('connect');if(c)c.classList.add('hidden')}
+  async function call(fn,args,again){
+    if(!get('hlKey')||!get('hlApi'))await pair();
+    var r=await fetch(get('hlApi'),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:get('hlKey'),fn:fn,args:args||[]})});
+    if(!r.ok)throw new Error('Google answered '+r.status+'. Try again in a moment.');
+    var j=await r.json();
+    if(!j.ok){if(j.e==='NOT_PAIRED'&&!again){set('hlKey',null);set('hlApi',null);return call(fn,args,true)}throw new Error(j.e)}
+    return j.v;
+  }
+  window.hlApi=call;
+  window.addEventListener('message',function(ev){var d=ev.data||{};if(d.hlKey&&!get('hlKey')){}});
+})();
 </script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GS=typeof google!=='undefined'&&google.script&&google.script.run;
+const run=GS?(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)):(fn,...a)=>window.hlApi(fn,a);
+let META=null,items=[],lifts=[],found=[];const flagOn=new Set();
+const CATS=['strength','cardio','mobility','core'];
+const nice=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'UTC'});
+const addDays=(d,n)=>new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)+n)).toISOString().slice(0,10);
+const fmtDur=m=>{m=Math.round(m);return m>=60?`${Math.floor(m/60)} hr${m>=120?'s':''}${m%60?` ${m%60} min${m%60>1?'s':''}`:''}`:`${m} min${m>1?'s':''}`};
+const guessCat=t=>{t=t.toLowerCase();if(/yoga|mobility|stretch|flow|foam/.test(t))return'mobility';if(/\bcore\b|\babs\b/.test(t))return'core';if(/lift|pilates|strength|\bpt\b|physical therap|weights|squat|deadlift|barre/.test(t))return'strength';return'cardio'};
+const guessFlags=t=>{t=t.toLowerCase();const f=[];if(/tennis/.test(t))f.push('tennis');if(/\brun\b|\bjog|running/.test(t))f.push('run');if(/goalt/.test(t))f.push('goalty');else if(/ulti|frisbee/.test(t))f.push('ulti');if(/\bthrow/.test(t))f.push('throw');if(/padel/.test(t))f.push('padel');return f};
+const lineFor=it=>`${it.name}${it.min?` (${fmtDur(it.min)})`:''}${it.hr?` — watch avg HR ${Math.round(it.hr)}`:''}`;
+const err=e=>(e&&e.message)||String(e);
+
+async function init(){
+  try{const b=await run('apiBoot');META=b.init;$('date').value=META.today;$('date').max=META.today;renderFlags();renderLifts();renderSpeed();renderItems();showDay(b.day);pull();loadInbox()}
+  catch(e){$('whenSub').textContent='Couldn\'t load';$('dayRows').textContent=err(e)}
+}
+let DAY=null;
+const t12=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(s||'').trim());if(!m)return s||'';const h=+m[1];return (h%12||12)+':'+m[2]+(h<12?' AM':' PM')};
+async function loadDay(){
+  const d=$('date').value;$('whenDay').textContent=nice(d);$('next').disabled=d>=META.today;
+  $('dayRows').innerHTML='<p class="meta">Loading…</p>';$('exMeta').textContent='';
+  try{showDay(await run('apiDay',d))}catch(e){$('dayRows').textContent='Couldn\'t read the day: '+err(e)}
+}
+function showDay(x){
+  const d=$('date').value;DAY=x;$('whenDay').textContent=nice(d);$('next').disabled=d>=META.today;
+  $('whenSub').textContent=d===META.today?'Today':d===addDays(META.today,-1)?'Yesterday':'';
+  const sub=t=>{$('whenSub').textContent+=($('whenSub').textContent?' · ':'')+t};
+  if(!x.row){$('dayRows').innerHTML='<p class="meta">Nothing logged yet. Saving adds this day.</p>';sub('no row yet');return}
+  const rows=x.rows||[];sub(rows.length?`${rows.length} workout${rows.length>1?'s':''} logged`:'rest day');
+  $('dayRows').innerHTML=rows.length?rows.map(r=>`<div class="drow"><span>${esc(r.name)}</span><span class="w">${esc([r.when,r.min?fmtDur(r.min):'',r.hr?'HR '+r.hr:''].filter(Boolean).join(' · '))}</span></div>`).join(''):'<p class="meta">No workouts logged.</p>';
+  $('exMeta').textContent=[x.total&&x.total!=='0:00'?x.total+' total':'',x.hr?'avg HR '+x.hr:'',x.weight?x.weight+' lb':'',x.played.join(', '),x.lifts.map(l=>l.name+' '+l.w).join(', '),x.drinks?'drinks '+x.drinks:'',x.treat,x.cries?'cried '+x.cries:'',x.period?'period '+x.period:'',x.drugs].filter(Boolean).join(' · ');
+}
+function renderItems(){
+  $('items').innerHTML=items.map((it,i)=>`<div class="item"><input class="nm" data-i="${i}" data-k="name" value="${esc(it.name)}" placeholder="Workout" aria-label="Workout name"><select data-i="${i}" data-k="cat" aria-label="Column">${CATS.map(c=>`<option${c===it.cat?' selected':''}>${c}</option>`).join('')}</select><input data-i="${i}" data-k="min" value="${esc(it.min)}" inputmode="numeric" placeholder="min" aria-label="Minutes"><input data-i="${i}" data-k="hr" value="${esc(it.hr)}" inputmode="numeric" placeholder="HR" aria-label="Average heart rate"><button class="x" data-del="${i}" aria-label="Remove">×</button></div>`).join('');
+}
+function renderFlags(){$('flags').innerHTML=(META?META.play:[]).map(f=>`<button class="chip${flagOn.has(f)?' on':''}" data-flag="${esc(f)}" aria-pressed="${flagOn.has(f)}">${esc(f)}</button>`).join('')}
+function addItem(it,line){items.push({name:it.name||'',cat:it.cat||guessCat(it.name||''),min:it.min?Math.round(it.min):'',hr:it.hr?Math.round(it.hr):''});
+  for(const f of guessFlags(it.name||''))if(META.play.includes(f))flagOn.add(f);
+  if(line){const d=$('desc');d.value=d.value.trim()?d.value.trim()+'\n\n'+line:line}renderItems();renderFlags()}
+function liftHint(col,w){const l=META.lifts.find(x=>x.col===col);if(!l)return['',false];const pr=parseFloat(l.pr),v=parseFloat(w);
+  if(v&&!isNaN(pr)&&v>pr)return[`New PR — previous best ${pr}`,true];return[[!isNaN(pr)?'PR '+pr:'',l.last?'last '+l.last:''].filter(Boolean).join(' · '),false]}
+function renderLifts(){if(!META)return;const groups=[...new Set(META.lifts.map(l=>l.group))];
+  const opts=sel=>'<option value="-1">Choose exercise…</option>'+groups.map(g=>`<optgroup label="${esc(g.charAt(0)+g.slice(1).toLowerCase())}">${META.lifts.filter(l=>l.group===g).map(l=>`<option value="${l.col}"${l.col===sel?' selected':''}>${esc(l.name)}</option>`).join('')}</optgroup>`).join('');
+  $('lifts').innerHTML=lifts.map((l,i)=>{const[h,pr]=liftHint(l.col,l.w);return `<div class="lift"><select data-li="${i}" data-k="col" aria-label="Exercise">${opts(l.col)}</select><input data-li="${i}" data-k="w" value="${esc(l.w)}" placeholder="lb" aria-label="Weight"><button class="x" data-ldel="${i}" aria-label="Remove">×</button><small id="lh${i}" class="${pr?'pr':''}">${esc(h)}</small></div>`}).join('')}
+function addLifts(list){let n=0;for(const {name,w} of list){const l=META.lifts.find(x=>x.name.toLowerCase()===String(name).toLowerCase());if(!l)continue;const ex=lifts.find(x=>x.col===l.col);if(ex){if(+w>+ex.w){ex.w=String(w);n++}}else{lifts.push({col:l.col,w:String(w)});n++}}renderLifts();return n}
+function renderSpeed(){$('speed').innerHTML=META.speed.map(s=>`<div><label for="sp${s.col}">${esc(s.name)}</label><input id="sp${s.col}" data-sp="${s.col}" inputmode="decimal" placeholder="sec"></div>`).join('')}
+
+async function parse(){
+  const t=$('say').value.trim();if(!t){$('parseMsg').textContent='Type what you did first.';return}
+  $('parse').disabled=true;$('parseMsg').className='msg';$('parseMsg').textContent='Reading…';
+  try{const p=await run('apiParse',t);
+    for(const w of p.workouts){const it={name:w.name,cat:guessCat(w.name),min:w.min,hr:w.hr};addItem(it,lineFor(it))}
+    const nl=addLifts(p.lifts);
+    const set=(id,v)=>{if(v!=null&&v!=='')$(id).value=v};set('weight',p.weight);if(p.cryN)set('cryN',p.cryN);if(p.cryWhy)set('cryWhy',p.cryWhy);set('drn',p.drn);set('drt',p.drt);set('treat',p.treat);if(p.dist)set('dist',p.dist);
+    const bits=[p.workouts.length?`${p.workouts.length} workout${p.workouts.length>1?'s':''}`:'',nl?`${nl} lift${nl>1?'s':''}`:'',p.weight?'weight':'',p.drn?'drinks':''].filter(Boolean);
+    $('parseMsg').textContent=bits.length?`Filled in ${bits.join(', ')} — check below, then Review & save.`:'Couldn\'t pick anything out. Try times like 6:10–7:25 or "20 min yoga".';
+    if(p.workouts.some(w=>!w.min))$('parseMsg').textContent+=' Some workouts have no minutes yet.';
+  }catch(e){$('parseMsg').className='msg err';$('parseMsg').textContent=err(e)}
+  finally{$('parse').disabled=false}
+}
+async function pull(){
+  $('srcMsg').textContent='Checking calendar and Strava…';$('srcList').innerHTML='';
+  try{const r=await run('apiSources',$('date').value);found=r.items;
+    $('srcList').innerHTML=found.map((x,i)=>x.logged?'':`<div class="drow found"><span>${esc(x.src)} · ${esc(x.name)}</span><span class="w">${esc([t12(x.when),x.min?fmtDur(x.min):''].filter(Boolean).join(' · '))} <button class="add" data-add="${i}">Add</button></span></div>`).join('');
+    $('srcMsg').textContent=r.notes.join(' ');
+  }catch(e){$('srcMsg').textContent='Couldn\'t check: '+err(e)}
+}
+function entry(){const speed={};for(const i of document.querySelectorAll('[data-sp]'))if(i.value.trim())speed[i.dataset.sp]=i.value.trim();
+  return{items,desc:$('desc').value.trim(),flags:[...flagOn],lifts,dist:$('dist').value,pace:$('pace').value.trim(),speed,weight:$('weight').value,treat:$('treat').value,feel:$('feel').value,events:$('events').value,drn:$('drn').value,drt:$('drt').value,period:$('period').value,cryN:$('cryN').value,cryType:$('cryType').value,cryWhy:$('cryWhy').value,drugs:$('drugs').value}}
+async function review(){
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  const b=$('review');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';
+  $('saveMsg').className='msg';$('saveMsg').textContent='';
+  const slow=setTimeout(()=>{$('saveMsg').textContent='Still waiting on Google — this can take a few seconds.'},6000);
+  try{const p=await run('apiPlan',$('date').value,entry());
+    if(!p.changes.length){$('saveMsg').textContent='Nothing to write yet.';return}
+    PLAN=p.changes;
+    $('plan').innerHTML=(p.newRow?'<li>New row for this day (plus any missing days next to it)</li>':'')+PLAN.map((x,i)=>{
+      const long=x.kind==='text'&&(x.add.length>40||/\n/.test(x.add));
+      const box=long?`<textarea data-pv="${i}" aria-label="${esc(x.label)}">${esc(x.add)}</textarea>`:`<input data-pv="${i}" value="${esc(x.add)}" aria-label="${esc(x.label)}">`;
+      const warn=x.rep&&(x.kind==='num'||x.kind==='dur')?`<div class="warn">⚠ This day already has ${esc(x.old)}. Same ones again?</div>`:'';
+      const seg=x.rep?`<div class="seg" data-ps="${i}"><button aria-pressed="true" data-m="add">${x.kind==='text'?'Add to it':'Add to '+esc(x.old)}</button><button aria-pressed="false" data-m="rep">Replace</button></div>`:'';
+      return `<li class="ch" data-pi="${i}"><input type="checkbox" checked data-pk="${i}" aria-label="Write ${esc(x.label)}"><div><div class="lab">${esc(x.label)}</div><div class="was">already logged: ${esc(x.old||'—')}</div>${warn}${seg}<div class="val">${box}</div></div></li>`}).join('');$('planMsg').className='msg';$('planMsg').textContent='';$('saveMsg').textContent='';
+    $('planBox').classList.remove('hidden');$('write').focus();
+  }catch(e){$('saveMsg').className='msg err';$('saveMsg').textContent=err(e)}
+  finally{clearTimeout(slow);b.disabled=false;b.innerHTML='Review &amp; save'}
+}
+async function write(){
+  if($('write').disabled)return;$('write').disabled=true;$('back').disabled=true;$('write').textContent='Saving…';
+  $('planMsg').className='msg';$('planMsg').textContent='';
+  const slow=setTimeout(()=>{$('planMsg').textContent='Still saving — adding a new day can take up to half a minute. Please keep the app open.'},8000);
+  const finals=PLAN.map((x,i)=>({c:x.c,v:document.querySelector(`[data-pv="${i}"]`).value,skip:!document.querySelector(`[data-pk="${i}"]`).checked}));
+  try{const p=await run('apiSave',$('date').value,entry(),finals);clearTimeout(slow);$('planBox').classList.add('hidden');$('saveMsg').className='msg ok';$('saveMsg').textContent=p.n?`Saved to row ${p.row}.`:`Nothing written (every row was skipped).`;
+    if(pendingReview){try{await run('apiReviewDone',pendingReview)}catch(_){}pendingReview=null}clearEntry();const bt=await run('apiBoot',$('date').value);META=bt.init;renderLifts();showDay(bt.day);pull();loadInbox();
+  }catch(e){clearTimeout(slow);$('planMsg').className='msg err';$('planMsg').textContent=err(e)+' Check the sheet before trying again.'}
+  finally{$('write').disabled=false;$('back').disabled=false;$('write').textContent='Write to Healthy Lili 3'}
+}
+function clearEntry(){items=[];lifts=[];flagOn.clear();for(const id of ['say','desc','dist','pace','weight','treat','feel','events','drn','drt','period','cryN','cryType','cryWhy','drugs'])$(id).value='';for(const i of document.querySelectorAll('[data-sp]'))i.value='';
+  renderItems();renderFlags();renderLifts();$('planBox').classList.add('hidden');$('parseMsg').textContent=''}
+function goDay(d){$('date').value=d;$('srcList').innerHTML='';$('srcMsg').textContent='';return loadDay().then(pull)}
+
+$('prev').addEventListener('click',()=>goDay(addDays($('date').value,-1)));
+$('next').addEventListener('click',()=>{const d=addDays($('date').value,1);if(d<=META.today)goDay(d)});
+$('date').addEventListener('change',()=>{if($('date').value)goDay($('date').value)});
+$('parse').addEventListener('click',parse);
+$('pull').addEventListener('click',pull);
+$('srcList').addEventListener('click',async e=>{const b=e.target.closest('[data-add]');if(!b)return;const x=found[+b.dataset.add];const it={name:x.name,cat:x.cat||guessCat(x.name),min:x.min,hr:x.hr};addItem(it,lineFor(it));
+  if(x.dist)$('dist').value=x.dist;if(x.pace)$('pace').value=x.pace;if(x.run&&META.play.includes('run')){flagOn.add('run');renderFlags()}
+  if(x.detail){try{const n=addLifts(await run('apiFindLifts',x.detail));if(n)$('liftMsg').textContent=`Found ${n} lift weight${n>1?'s':''} in the calendar notes.`}catch(_){}}
+  b.textContent='Added';b.disabled=true});
+$('items').addEventListener('input',e=>{const t=e.target;if(t.dataset.i!=null)items[+t.dataset.i][t.dataset.k]=t.value});
+$('items').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){items.splice(+b.dataset.del,1);renderItems()}});
+$('addItem').addEventListener('click',()=>{items.push({name:'',cat:'strength',min:'',hr:''});renderItems();const n=$('items').querySelectorAll('.nm');n[n.length-1].focus()});
+$('flags').addEventListener('click',e=>{const b=e.target.closest('[data-flag]');if(!b)return;const f=b.dataset.flag;flagOn.has(f)?flagOn.delete(f):flagOn.add(f);renderFlags()});
+$('lifts').addEventListener('input',e=>{const t=e.target;if(t.dataset.li==null||t.dataset.k!=='w')return;const l=lifts[+t.dataset.li];l.w=t.value;const[h,pr]=liftHint(l.col,l.w);const s=$('lh'+t.dataset.li);s.textContent=h;s.className=pr?'pr':''});
+$('lifts').addEventListener('change',e=>{const t=e.target;if(t.dataset.k==='col'){lifts[+t.dataset.li].col=+t.value;renderLifts()}});
+$('lifts').addEventListener('click',e=>{const b=e.target.closest('[data-ldel]');if(b){lifts.splice(+b.dataset.ldel,1);renderLifts()}});
+$('addLift').addEventListener('click',()=>{lifts.push({col:-1,w:''});renderLifts();const s=$('lifts').querySelectorAll('select');s[s.length-1].focus()});
+$('findLifts').addEventListener('click',async()=>{try{const n=addLifts(await run('apiFindLifts',$('desc').value));$('liftMsg').textContent=n?`Added ${n} lift weight${n>1?'s':''} — check them.`:'No lifts with weights found. Write them like "3x10 back squat (135)".'}catch(e){$('liftMsg').textContent=err(e)}});
+$('review').addEventListener('click',review);
+$('write').addEventListener('click',write);
+$('back').addEventListener('click',()=>{$('planBox').classList.add('hidden')});
+$('planBox').addEventListener('click',e=>{if(e.target===$('planBox')&&!$('write').disabled){$('planBox').classList.add('hidden');return}
+  const b=e.target.closest('[data-m]');if(!b)return;const i=+b.parentNode.dataset.ps,x=PLAN[i];
+  for(const o of b.parentNode.children)o.setAttribute('aria-pressed',String(o===b));
+  document.querySelector(`[data-pv="${i}"]`).value=b.dataset.m==='rep'?x.rep:x.add});
+$('plan').addEventListener('change',e=>{const k=e.target.dataset.pk;if(k!=null)e.target.closest('li').classList.toggle('off',!e.target.checked)});
+$('clear').addEventListener('click',clearEntry);
+let INBOX=[],pendingReview=null,PLAN=[];
+let AUTO=[];
+const label=x=>String(x.item).replace(/^(Watch|Strava):\s*/,'$1 · ');
+function endOf(x){if(x.end)return x.end;const m=/(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(x.start||'');if(!m||!x.min)return '';let t=(m[3]?(+m[1]%12)+(/pm/i.test(m[3])?12:0):+m[1])*60+ +m[2]+ +x.min;t%=1440;const h=Math.floor(t/60);return (h%12||12)+':'+('0'+t%60).slice(-2)+(h<12?' AM':' PM')}
+function cardHtml(x,i,auto){
+  const when=[nice(x.date||'').replace(/day,/,','),x.start?x.start+(endOf(x)?'–'+endOf(x):''):'',x.min?fmtDur(x.min):'',x.hr?'HR '+x.hr:''].filter(Boolean).join(' · ');
+  const btn=auto?(x.canAdd?`<button class="add" data-aa="${i}">Add anyway</button>`:'')
+    :x.verdict==='likely'?`<button class="add" data-idm="${i}">Same — clear it</button>${x.canAdd?`<button class="add" data-ia="${i}">It was separate</button>`:''}`
+    :`${x.canAdd?`<button class="add" data-ia="${i}">Add</button>`:''}<button class="add" data-idm="${i}">Dismiss</button>`;
+  return `<div class="nc"><div class="tt">${esc(label(x))}</div><div class="mm">${esc(when)}</div><div class="vd ${auto?'same':esc(x.verdict||'new')}">${esc(x.note||x.why)}</div><div class="nb">${btn}</div></div>`}
+function setNeeds(open){$('nbar').setAttribute('aria-expanded',String(open));$('nBody').classList.toggle('hidden',!open)}
+function nTitle(){const n=[...$('inbox').querySelectorAll('.nc:not(.gone)')].length;$('nTitle').textContent=n?`Needs you · ${n} to check`:'Needs you · all clear';
+  $('nAuto').textContent=AUTO.length?`${AUTO.length} matched automatically`:'';$('needs').classList.toggle('hidden',!n&&!AUTO.length);return n}
+async function loadInbox(){try{const r=await run('apiReview');INBOX=r.items;AUTO=r.auto||[];$('inboxMsg').textContent='';
+  $('inbox').innerHTML=INBOX.map((x,i)=>cardHtml(x,i,false)).join('');
+  $('autoList').innerHTML=AUTO.length?AUTO.map((x,i)=>cardHtml(x,i,true)).join(''):'';
+  $('autoBtn').classList.toggle('hidden',!AUTO.length);$('autoBtn').textContent='Show '+AUTO.length+' matched automatically';$('autoList').classList.add('hidden');
+  const n=nTitle();setNeeds(n>0&&n<=2);
+}catch(e){$('needs').classList.remove('hidden');$('nTitle').textContent='Needs you';setNeeds(true);$('inboxMsg').textContent='Couldn\'t load: '+err(e)}}
+$('nbar').addEventListener('click',()=>setNeeds($('nbar').getAttribute('aria-expanded')!=='true'));
+$('autoBtn').addEventListener('click',()=>{const h=$('autoList').classList.toggle('hidden');$('autoBtn').textContent=(h?'Show ':'Hide ')+AUTO.length+' matched automatically'});
+function addFrom(x){clearEntry();goDay(x.date);const it={name:x.name,cat:x.cat,min:x.min,hr:x.hr};addItem(it,lineFor(it));
+  $('saveMsg').className='msg';$('saveMsg').textContent='Added from "Needs you". Check it, then save.';$('items').scrollIntoView({behavior:'smooth',block:'center'})}
+$('needs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.id==='nbar')return;
+  if(b.dataset.aa!=null){addFrom(AUTO[+b.dataset.aa]);b.textContent='Added ↓';return}
+  if(b.dataset.ia!=null){const x=INBOX[+b.dataset.ia];b.textContent='Added ↓';addFrom(x);pendingReview=x.key;return}
+  if(b.dataset.idm!=null){const x=INBOX[+b.dataset.idm],card=b.closest('.nc');card.classList.add('gone');if(pendingReview===x.key)pendingReview=null;nTitle();
+    run('apiReviewDone',x.key).catch(e=>{card.classList.remove('gone');nTitle();$('inboxMsg').textContent='Couldn\'t clear that one: '+err(e)})}});
+document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,select'))document.body.classList.add('typing')});
+document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('input,textarea,select'))document.body.classList.remove('typing')},0)});
+document.querySelector('main').addEventListener('input',e=>{if(e.target.closest('#planBox'))return;if(!$('planBox').classList.contains('hidden')&&!$('write').disabled)$('planBox').classList.add('hidden')});
+init();
+}
+</script>
+<script>
+{
+  const seg=document.getElementById('themeSeg');
+  const cur=()=>{try{return localStorage.getItem('hlTheme')||'system'}catch(e){return document.documentElement.dataset.theme||'system'}};
+  const show=t=>{for(const b of seg.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.t===t))};
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t;
+    if(t==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+    try{t==='system'?localStorage.removeItem('hlTheme'):localStorage.setItem('hlTheme',t)}catch(e){}show(t)});
+  show(cur());
+}
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/logger/sw.js',{scope:'/logger/'}).catch(function(){})}</script>
 </body>
 </html>
