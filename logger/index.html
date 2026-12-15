@@ -282,9 +282,13 @@ const guessFlags=t=>{t=t.toLowerCase();const f=[];if(/tennis/.test(t))f.push('te
 const lineFor=it=>`${it.name}${it.min?` (${fmtDur(it.min)})`:''}${it.hr?` — watch avg HR ${Math.round(it.hr)}`:''}`;
 const err=e=>(e&&e.message)||String(e);
 
+const cache={get:k=>{try{return JSON.parse(localStorage.getItem('hlC_'+k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('hlC_'+k,JSON.stringify(v))}catch(e){}}};
 async function init(){
-  try{const b=await run('apiBoot');META=b.init;$('date').value=META.today;$('date').max=META.today;renderFlags();renderLifts();renderSpeed();renderItems();showDay(b.day);pull();loadInbox()}
-  catch(e){$('whenSub').textContent='Couldn\'t load';$('dayRows').textContent=err(e)}
+  const c=cache.get('boot');
+  if(c&&c.init){try{META=c.init;$('date').value=META.today;$('date').max=META.today;renderFlags();renderLifts();renderSpeed();renderItems();showDay(c.day);$('whenSub').textContent+=' · updating…'}catch(e){}}
+  const cr=cache.get('review');if(cr)try{showInbox(cr)}catch(e){}
+  try{const b=await run('apiBoot');cache.set('boot',b);if(!c||$('date').value===c.init.today){META=b.init;$('date').value=META.today;$('date').max=META.today;renderFlags();renderLifts();renderSpeed();renderItems();showDay(b.day)}else META=b.init;pull();loadInbox()}
+  catch(e){if(c)return;$('whenSub').textContent='Couldn\'t load';$('dayRows').textContent=err(e)}
 }
 let DAY=null;
 const t12=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(s||'').trim());if(!m)return s||'';const h=+m[1];return (h%12||12)+':'+m[2]+(h<12?' AM':' PM')};
@@ -411,12 +415,13 @@ function cardHtml(x,i,auto){
 function setNeeds(open){$('nbar').setAttribute('aria-expanded',String(open));$('nBody').classList.toggle('hidden',!open)}
 function nTitle(){const n=[...$('inbox').querySelectorAll('.nc:not(.gone)')].length;$('nTitle').textContent=n?`Needs you · ${n} to check`:'Needs you · all clear';
   $('nAuto').textContent=AUTO.length?`${AUTO.length} matched automatically`:'';$('needs').classList.toggle('hidden',!n&&!AUTO.length);return n}
-async function loadInbox(){try{const r=await run('apiReview');INBOX=r.items;AUTO=r.auto||[];$('inboxMsg').textContent='';
+async function loadInbox(){try{const r=await run('apiReview');cache.set('review',r);showInbox(r)}catch(e){$('needs').classList.remove('hidden');$('nTitle').textContent='Needs you';setNeeds(true);$('inboxMsg').textContent='Couldn\'t load: '+err(e)}}
+function showInbox(r){INBOX=r.items;AUTO=r.auto||[];$('inboxMsg').textContent='';
   $('inbox').innerHTML=INBOX.map((x,i)=>cardHtml(x,i,false)).join('');
   $('autoList').innerHTML=AUTO.length?AUTO.map((x,i)=>cardHtml(x,i,true)).join(''):'';
   $('autoBtn').classList.toggle('hidden',!AUTO.length);$('autoBtn').textContent='Show '+AUTO.length+' matched automatically';$('autoList').classList.add('hidden');
-  const n=nTitle();setNeeds(n>0&&n<=2);
-}catch(e){$('needs').classList.remove('hidden');$('nTitle').textContent='Needs you';setNeeds(true);$('inboxMsg').textContent='Couldn\'t load: '+err(e)}}
+  const open=$('nbar').getAttribute('aria-expanded')==='true';const n=nTitle();setNeeds(open||(n>0&&n<=2));
+}
 $('nbar').addEventListener('click',()=>setNeeds($('nbar').getAttribute('aria-expanded')!=='true'));
 $('autoBtn').addEventListener('click',()=>{const h=$('autoList').classList.toggle('hidden');$('autoBtn').textContent=(h?'Show ':'Hide ')+AUTO.length+' matched automatically'});
 function addFrom(x){clearEntry();goDay(x.date);const it={name:x.name,cat:x.cat,min:x.min,hr:x.hr};addItem(it,lineFor(it));
