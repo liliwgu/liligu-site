@@ -234,6 +234,7 @@ button:disabled{opacity:.55;cursor:default}
 // a hidden frame opens Lili's private Apps Script page (only works while she's signed in to Google),
 // which hands this page a key that is kept only on this device.
 (function(){
+  var API='https://script.google.com/macros/s/AKfycbyuXR38geDNoaQ8nvHP6rdBIBc60IDt0ui9jcsFMdQjxjOuoUxsAR5f8_hWZCVUCxO0IA/exec';
   var PAIR='https://script.google.com/macros/s/AKfycbzimv6PBgadLkcRFxXK2idqwy37m6olN6peDak48ZTyY9McYx8NTehDwCAeD97Kl4QY4Q/exec?pair=1';
   var get=function(k){try{return localStorage.getItem(k)}catch(e){return null}}, set=function(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
   var pairing=null;
@@ -244,7 +245,7 @@ button:disabled{opacity:.55;cursor:default}
       var done=false,t=setTimeout(function(){if(done)return;done=true;f.remove();showConnect();no(new Error('Couldn\'t connect to Google. Use the "Connect" link at the top, then come back.'))},25000);
       function onMsg(ev){var h='';try{h=new URL(ev.origin).hostname}catch(e){}
         if(!/\.googleusercontent\.com$|^script\.google\.com$/.test(h))return;
-        var d=ev.data||{};if(!d.hlKey||!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(d.hlApi||''))return;
+        var d=ev.data||{};if(!d.hlApi)d.hlApi=API;if(!d.hlKey||!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(d.hlApi))return;
         if(done)return;done=true;clearTimeout(t);window.removeEventListener('message',onMsg);f.remove();
         set('hlKey',d.hlKey);set('hlApi',d.hlApi);hideConnect();ok();}
       window.addEventListener('message',onMsg);document.body.appendChild(f);
@@ -263,7 +264,6 @@ button:disabled{opacity:.55;cursor:default}
     return j.v;
   }
   window.hlApi=call;
-  window.addEventListener('message',function(ev){var d=ev.data||{};if(d.hlKey&&!get('hlKey')){}});
 })();
 </script>
 <script>
