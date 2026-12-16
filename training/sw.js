@@ -1,4 +1,4 @@
-// v6 (offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
+// v7 (rest push alerts; offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
 // (over 3.5 s) or unreachable, the last saved copy opens right away and the fresh one is saved for next time.
 var SHELL='lt-shell-v2',KEEP=['/training/','/training/manifest.json','/training/icon-192.png?v=2','/training/icon.svg?v=2','/training/favicon-32.png?v=2'];
 self.addEventListener('install', function (e) {
@@ -39,5 +39,25 @@ self.addEventListener('notificationclick', function (e) {
     if (act && mine.length) { mine.forEach(function (c) { c.postMessage({ type: 'lt-watch-act', action: act }); }); return; }
     if (mine.length) return mine[0].focus();
     return self.clients.openWindow('/training/#today');
+  }));
+});
+// Rest alert in other apps (restpush-1): at rest end the Apps Script server sends an empty Web Push. Android may have frozen
+// the app by then, so this worker shows "Go: next exercise" with a buzz. The page saved what to show in the Cache API
+// (lt-push /training/__rest). Skipped when the app is on screen (it buzzes by itself) or the page already buzzed for this rest.
+self.addEventListener('push', function (e) {
+  e.waitUntil(Promise.all([
+    caches.open('lt-push').then(function (c) { return c.match('/training/__rest'); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; }),
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }),
+    self.registration.getNotifications({ tag: 'lt-run' })
+  ]).then(function (a) {
+    var arm = a[0], wins = a[1].filter(function (c) { return c.url.indexOf('/training/') >= 0; }), shown = a[2] || [];
+    if (wins.some(function (c) { return c.visibilityState === 'visible'; })) return;
+    if (arm && shown.some(function (n) { return n.data && n.data.go === arm.id; })) return;
+    var ok = arm && arm.then && Math.abs(Date.now() - arm.at) < 60000;
+    var n = ok ? arm.then : { title: 'Rest is over', body: 'Back to your workout.', actions: [] };
+    return self.registration.showNotification(n.title, {
+      body: n.body, tag: 'lt-run', renotify: true, silent: false, vibrate: [400, 150, 400, 150, 400], requireInteraction: true,
+      icon: '/training/icon-192.png', badge: '/training/badge-96.png', actions: (n.actions || []).slice(0, 2), data: { t: Date.now(), go: arm ? arm.id : '' }
+    });
   }));
 });

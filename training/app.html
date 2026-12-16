@@ -109,19 +109,52 @@
   function toApp(m){window.postMessage(m,ORIGIN)}
   var W={cur:'',timer:0};
   function reg(){return navigator.serviceWorker?navigator.serviceWorker.ready:Promise.reject()}
-  function showN(n,buzz){if(!n||!window.Notification||Notification.permission!=='granted')return;
+  function showN(n,buzz,go){if(!n||!window.Notification||Notification.permission!=='granted')return;
     var key=n.title+'|'+n.body+'|'+(n.actions||[]).map(function(a){return a.action}).join(',');if(key===W.cur&&!buzz)return;W.cur=key;
     reg().then(function(r){return r.showNotification(n.title,{body:n.body,tag:'lt-run',renotify:!!buzz,silent:!buzz,
       vibrate:buzz?[400,150,400,150,400]:undefined,requireInteraction:true,icon:'/training/icon-192.png',badge:'/training/badge-96.png',
-      actions:(n.actions||[]).slice(0,2),data:{t:Date.now()}})}).catch(function(){})}
+      actions:(n.actions||[]).slice(0,2),data:{t:Date.now(),go:go||''}})}).catch(function(){})}
+  function hideN(){W.cur='';reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
+  function goN(){var a=RP.arm;if(!a)return;showN(a.then,Date.now()-a.at<4000,a.id)}
+  /* ---- Rest alert in other apps (restpush-1). Android freezes a page soon after you switch apps, so a timer in the page
+     can't buzz. At rest start this page asks the Apps Script server (restPush) to send a Web Push at the rest's end time;
+     the push wakes the service worker even when the app is frozen, and sw.js shows "Go: next exercise" with a buzz.
+     The push carries no data: what to show is saved here in the Cache API (lt-push /training/__rest) for sw.js.
+     VAPID keys are made in this browser (lt_vapid); the server only forwards a signed, 12-hour token. ---- */
+  var RP={arm:null,sub:null,jwt:null,last:'',err:''};window.__LT_RP=RP;
+  function b64u(b){b=new Uint8Array(b);var s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\x2f/g,'_').replace(/=+$/,'')}
+  function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'\x2f');while(s.length%4)s+='=';var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+  var EC={name:'ECDSA',namedCurve:'P-256'};
+  function vapid(){var o=null;try{o=JSON.parse(localStorage.getItem('lt_vapid')||'null')}catch(e){}
+    var mk=o?Promise.resolve(o):crypto.subtle.generateKey(EC,true,['sign','verify']).then(function(k){return Promise.all([crypto.subtle.exportKey('jwk',k.privateKey),crypto.subtle.exportKey('raw',k.publicKey)])})
+      .then(function(a){var o={jwk:a[0],pub:b64u(a[1])};localStorage.setItem('lt_vapid',JSON.stringify(o));return o});
+    return mk.then(function(o){return crypto.subtle.importKey('jwk',o.jwk,EC,false,['sign']).then(function(k){return {pub:o.pub,key:k}})})}
+  function pushSub(){if(RP.sub)return RP.sub;RP.sub=Promise.all([reg(),vapid()]).then(function(a){var r=a[0],v=a[1];if(!r.pushManager)throw new Error('no push');
+    return r.pushManager.getSubscription().then(function(s){if(s&&localStorage.getItem('lt_pushk')===v.pub)return s;
+      return (s?s.unsubscribe():Promise.resolve()).then(function(){return r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(v.pub)})})
+        .then(function(s){localStorage.setItem('lt_pushk',v.pub);return s})}).then(function(s){return {ep:s.endpoint,v:v}})})
+    .catch(function(e){RP.sub=null;throw e});return RP.sub}
+  function jwt(ep,v){var aud=new URL(ep).origin,now=Math.floor(Date.now()/1000);if(RP.jwt&&RP.jwt.aud===aud&&RP.jwt.exp-now>3600)return Promise.resolve(RP.jwt.t);
+    var enc=function(o){return b64u(new TextEncoder().encode(JSON.stringify(o)))},exp=now+43200,h=enc({typ:'JWT',alg:'ES256'})+'.'+enc({aud:aud,exp:exp,sub:'https:'+'\x2f\x2fliligu.com'});
+    return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},v.key,new TextEncoder().encode(h)).then(function(sg){var t=h+'.'+b64u(sg);RP.jwt={aud:aud,exp:exp,t:t};return t})}
+  function armSave(a){if(!window.caches)return Promise.resolve();return caches.open('lt-push').then(function(c){return a?c.put('/training/__rest',new Response(JSON.stringify(a))):c.delete('/training/__rest')}).catch(function(){})}
+  function restArm(d){var rest=!!(d.at&&d.then&&d.at>Date.now()-2000);
+    if(rest&&RP.arm&&RP.arm.at===d.at){RP.arm.then=d.then;RP.arm.now=d.now;armSave(RP.arm);return}
+    if(!rest&&!RP.arm)return;
+    var id=rest?'r'+d.at+Math.random().toString(36).slice(2,6):'';RP.arm=rest?{id:id,at:d.at,then:d.then,now:d.now}:null;armSave(RP.arm);
+    if(!window.Notification||Notification.permission!=='granted'||STG)return;
+    if(!rest){rpc('restPush',[{id:'x'+Date.now()}]).catch(function(){});return}
+    pushSub().then(function(s){return jwt(s.ep,s.v).then(function(t){if(!RP.arm||RP.arm.id!==id)return 'replaced';
+      return rpc('restPush',[{id:id,at:d.at,ep:s.ep,auth:'vapid t='+t+', k='+s.v.pub}])})}).then(function(r){RP.last=String(r)},function(e){RP.err=String(e&&e.message||e)})}
+  document.addEventListener('visibilitychange',function(){if(!W.rest)return;if(document.hidden){if(RP.arm&&RP.arm.at>Date.now())showN(RP.arm.now,false)}else hideN()});
   function clearN(){W.cur='';clearTimeout(W.timer);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
-  function askPerm(){var send=function(st){toApp({type:'lt-watch-perm',state:st})};
+  function askPerm(why){var send=function(st){toApp({type:'lt-watch-perm',state:st,why:why||''})};
     if(!window.Notification)return send('unsupported');
     if(Notification.permission==='granted')return send('granted');
     var box=document.getElementById('wperm'),t=document.getElementById('wpermt'),yes=document.getElementById('wpyes'),no=document.getElementById('wpno');
     var denied=function(){t.textContent='Notifications are turned off for Lili Training. On your phone, press and hold the Lili Training icon, tap App info, then Notifications, and turn them on. Then tap the switch in Settings again.';yes.textContent='OK';yes.onclick=function(){box.style.display='none'};no.style.display='none';box.style.display='block'};
     if(Notification.permission==='denied'){send('denied');denied();return}
-    no.style.display='';yes.textContent='Allow';t.textContent='Lili Training shows each step on your Pixel Watch as a notification, with a Done button, and buzzes when rest is over.';
+    no.style.display='';yes.textContent='Allow';t.textContent=why==='rest'?'Lili Training buzzes and shows a banner when rest is over, even when you\'re in another app.':'Lili Training shows each step on your Pixel Watch as a notification, with a Done button, and buzzes when rest is over.';document.querySelector('#wperm b').textContent=why==='rest'?'Turn on rest alerts':'Turn on watch notifications';
     no.onclick=function(){box.style.display='none'};
     yes.onclick=function(){Notification.requestPermission().then(function(st){if(st==='denied')denied();else box.style.display='none';if(st!=='default')send(st)},function(){denied();send('denied')})};
     box.style.display='block'}
@@ -129,9 +162,12 @@
     if(d.type==='lt-ready'){var b=document.getElementById('ltboot');if(b)b.remove();toApp({type:'lt-caps',back:1});return}
     if(d.type==='lt-back'){var n=Math.min(Math.max(parseInt(d.n,10)||1,1),20);history.go(-n);return}
     if(d.type==='lt-page'){document.title=d.title?d.title+' · Lili Training':'Lili Training';return}
-    if(d.type==='lt-watch-perm')return askPerm();
-    if(d.type==='lt-watch'){clearTimeout(W.timer);if(d.off)return clearN();showN(d.now,false);
-      if(d.at&&d.then){var ms=d.at-Date.now();if(ms<=0)showN(d.then,true);else W.timer=setTimeout(function(){showN(d.then,true)},ms)}}}};
+    if(d.type==='lt-watch-perm')return askPerm(d.why);
+    if(d.type==='lt-watch'){restArm(d);W.rest=!!d.rest;clearTimeout(W.timer);
+      if(d.rest){if(!document.hidden)hideN();else if(RP.arm&&!d.off)showN(d.now,false);
+        if(RP.arm)W.timer=setTimeout(function(){if(document.hidden)goN()},Math.max(0,RP.arm.at-Date.now()));return}
+      if(d.off)return clearN();showN(d.now,false);
+      if(RP.arm){var ms=RP.arm.at-Date.now();if(ms<=0)goN();else W.timer=setTimeout(goN,ms)}}}};
   if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='lt-watch-act'){W.cur='';toApp(d)}});
     navigator.serviceWorker.register('/training/sw.js',{scope:'/training/'}).catch(function(){})}
 
