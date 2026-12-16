@@ -162,7 +162,7 @@
   var F0=window.fetch.bind(window);
   function stageStart(t){window.__ALL=t;window.fetch=function(u,o){var m=(o&&o.method||'GET').toUpperCase();
       if(m!=='GET'&&m!=='HEAD')return Promise.resolve(new Response('{}',{status:200,headers:{'Content-Type':'application/json'}}));return F0.apply(null,arguments)};
-    rpc('driveToken').then(function(tok){return F0('https://sheets.googleapis.com/v4/spreadsheets/'+DS+'/values/appjs_stage!C1:C6?valueRenderOption=UNFORMATTED_VALUE',{headers:{Authorization:'Bearer '+tok}})})
+    rpc('driveToken').then(function(tok){return F0('https://sheets.googleapis.com/v4/spreadsheets/'+DS+'/values/appjs_stage!C1:C12?valueRenderOption=UNFORMATTED_VALUE',{headers:{Authorization:'Bearer '+tok}})})
       .then(function(r){return r.json()}).then(function(j){var js='';(j.values||[]).forEach(function(r){js+=JSON.parse(r[0])});return go(js)}).catch(fail)}
   function fresh(t){if(STG){if(!started){started=true;stageStart(t)}else window.__ALL=t;return}
     deflate(t).then(function(z){try{localStorage.setItem(K,z)}catch(e){try{localStorage.removeItem(K)}catch(e2){}}},function(){});
