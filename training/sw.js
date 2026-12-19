@@ -1,4 +1,4 @@
-// v7 (rest push alerts; offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
+// v8 (watch taps to one window + step token; was v7: rest push alerts; offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
 // (over 3.5 s) or unreachable, the last saved copy opens right away and the fresh one is saved for next time.
 var SHELL='lt-shell-v2',KEEP=['/training/','/training/manifest.json','/training/icon-192.png?v=2','/training/icon.svg?v=2','/training/favicon-32.png?v=2'];
 self.addEventListener('install', function (e) {
@@ -36,7 +36,11 @@ self.addEventListener('notificationclick', function (e) {
   if (act) e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
     var mine = list.filter(function (c) { return c.url.indexOf('/training/') >= 0; });
-    if (act && mine.length) { mine.forEach(function (c) { c.postMessage({ type: 'lt-watch-act', action: act }); }); return; }
+    // One tap goes to ONE window (the visible one, else the most recently used), never to every open copy of the app,
+    // and carries the step token k so the app ignores a tap meant for a step it already moved past.
+    var to = mine.filter(function (c) { return c.visibilityState === 'visible'; })[0] || mine[0];
+    var nd = e.notification.data || {};
+    if (act && to) { to.postMessage({ type: 'lt-watch-act', action: act, k: nd.k || '', at: Date.now() }); return; }
     if (mine.length) return mine[0].focus();
     return self.clients.openWindow('/training/#today');
   }));
@@ -57,7 +61,7 @@ self.addEventListener('push', function (e) {
     var n = ok ? arm.then : { title: 'Rest is over', body: 'Back to your workout.', actions: [] };
     return self.registration.showNotification(n.title, {
       body: n.body, tag: 'lt-run', renotify: true, silent: false, vibrate: [400, 150, 400, 150, 400], requireInteraction: true,
-      icon: '/training/icon-192.png', badge: '/training/badge-96.png', actions: (n.actions || []).slice(0, 2), data: { t: Date.now(), go: arm ? arm.id : '' }
+      icon: '/training/icon-192.png', badge: '/training/badge-96.png', actions: (n.actions || []).slice(0, 2), data: { t: Date.now(), go: arm ? arm.id : '', k: n.k || '' }
     });
   }));
 });
