@@ -110,10 +110,10 @@
   var W={cur:'',timer:0};
   function reg(){return navigator.serviceWorker?navigator.serviceWorker.ready:Promise.reject()}
   function showN(n,buzz,go){if(!n||!window.Notification||Notification.permission!=='granted')return;
-    var key=n.title+'|'+n.body+'|'+(n.actions||[]).map(function(a){return a.action}).join(',');if(key===W.cur&&!buzz)return;W.cur=key;
+    var key=n.title+'|'+n.body+'|'+(n.k||'')+'|'+(n.actions||[]).map(function(a){return a.action}).join(',');if(key===W.cur&&!buzz)return;W.cur=key;
     reg().then(function(r){return r.showNotification(n.title,{body:n.body,tag:'lt-run',renotify:!!buzz,silent:!buzz,
       vibrate:buzz?[400,150,400,150,400]:undefined,requireInteraction:true,icon:'/training/icon-192.png',badge:'/training/badge-96.png',
-      actions:(n.actions||[]).slice(0,2),data:{t:Date.now(),go:go||''}})}).catch(function(){})}
+      actions:(n.actions||[]).slice(0,2),data:{t:Date.now(),go:go||'',k:n.k||''}})}).catch(function(){})}
   function hideN(){W.cur='';reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
   function goN(){var a=RP.arm;if(!a)return;showN(a.then,Date.now()-a.at<4000,a.id)}
   /* ---- Rest alert in other apps (restpush-1). Android freezes a page soon after you switch apps, so a timer in the page
