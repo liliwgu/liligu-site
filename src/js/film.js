@@ -32,12 +32,26 @@ const secs=s=>s.split(":").map(Number).reduce((a,n)=>a*60+n,0);
 const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")};
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const list=document.getElementById("film-list"),pv=document.getElementById("ix-pv");
-const pvm=pv.querySelector(".mv"),pimg=pvm.querySelector("img"),pcap=pv.querySelector(".pv-c");
+const pvm=pv.querySelector(".mv"),pcap=pv.querySelector(".pv-c");
 // phones and tablets have no hover, so there the film you scroll to is the one that lights up (see "scroll picks the film" below)
 const byScroll=matchMedia("(max-width:760px),(hover:none)"),stacked=matchMedia("(max-width:760px)");
 const moving=!matchMedia("(prefers-reduced-motion: reduce)").matches&&!(navigator.connection&&navigator.connection.saveData);
 const frames={};let cur=null;
 const send=(f,m,v)=>{try{f.contentWindow.postMessage(JSON.stringify({method:m,value:v}),"https://player.vimeo.com")}catch(e){}};
+// a new still dissolves in over the last one, at the same speed as the videos (.mv img.still in site.css)
+let still=pvm.querySelector("img");
+function setStill(f){
+  const src=f.img.includes("/")?f.img:"img/"+f.img+".webp";
+  if(still.getAttribute("src")===src)return;
+  const im=new Image(1280,720),first=!still.getAttribute("src");im.alt="";im.src=src;im.style.objectPosition=f.op||"";
+  if(first){still.replaceWith(im);still=im;return}
+  im.className="still";pvm.insertBefore(im,pvm.querySelector("iframe"));still=im;
+  const go=()=>{if(still!==im){if(!im.classList.contains("in"))im.remove();return}
+    void im.offsetWidth;im.classList.add("in");
+    // once it has fully covered the earlier stills, they can go
+    setTimeout(()=>{if(!im.isConnected)return;while(im.previousElementSibling&&im.previousElementSibling.tagName==="IMG")im.previousElementSibling.remove()},1500)};
+  im.decode().then(go,go);
+}
 const pvOn=()=>pv.getClientRects().length>0;
 // loads a film's clip into the preview; it stays hidden until it is really playing (a phone in low power mode never plays it, so the still stays)
 function clip(f){
@@ -57,9 +71,7 @@ function show(li){
   if(!li||li===cur)return;
   if(cur)cur.classList.remove("on");cur=li;li.classList.add("on");
   const f=FILMS[+li.dataset.i];
-  const none=pvm.querySelector(".none");if(none)none.remove();
-  if(f.img){pimg.hidden=false;pimg.src=f.img.includes("/")?f.img:"img/"+f.img+".webp";pimg.style.objectPosition=f.op||"";pimg.style.animation="none";void pimg.offsetWidth;pimg.style.animation="";}
-  else{pimg.hidden=true;pvm.insertAdjacentHTML("beforeend",'<span class="none">'+esc(f.f)+'</span>');}
+  if(f.img)setStill(f);
   Object.keys(frames).forEach(k=>{if(k!==f.v){frames[k].classList.remove("show");send(frames[k],"pause")}});
   if(moving&&f.v&&pvOn()){const had=frames[f.v],fr=clip(f);if(had)send(fr,"play");if(fr.dataset.ok)fr.classList.add("show")}
   pvm.classList.toggle("pop",!!(f.v||f.yt));

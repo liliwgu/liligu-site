@@ -687,7 +687,8 @@ main.inner section.block:has(> .bh){padding-top:0}
 .pv-m .mv img{animation-duration:14s}
 .pv-m .mv iframe{opacity:0}
 .pv-m .mv iframe.show{opacity:1}
-.pv-m .none{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:#93a8b3}
+.pv-m .mv img.still{opacity:0;transition:opacity 1.4s ease}
+.pv-m .mv img.still.in{opacity:1}
 .pv-c{padding-top:.8rem}
 /* Film preview: make "click to watch" obvious (pill in the corner; titles open the video too) */
 .pv-go{position:absolute;z-index:3;white-space:nowrap;left:.6rem;bottom:.6rem;display:inline-flex;align-items:center;gap:.45rem;padding:.38rem .7rem .38rem .45rem;border-radius:999px;background:rgba(6,20,28,.62);backdrop-filter:blur(4px);color:#fff;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}
