@@ -72,8 +72,8 @@ g.strokeStyle=rg(B,.22);g.lineWidth=r0*.08;blob(r0*1.18,0,0,.5,i);g.stroke();
 d.img=c;d.hs=hs;spr[i]=d}
 function draw(dt){ctx.clearRect(0,0,W,H);var t0=performance.now(),pend=0,moving=0,ok=sheet.complete&&sheet.naturalWidth,SW=sheet.naturalWidth,SH=sheet.naturalHeight;mx+=(tx-mx)*.35;my+=(ty-my)*.35;
 for(var i=0;i<dots.length;i++){var d=dots[i],dx=d.x-mx,dy=d.y-my,dist=Math.sqrt(dx*dx+dy*dy)||1,f=dist<R?1-dist/R:0;
-if(f){var p=f*f*900*dt/dist;d.vx+=dx*p;d.vy+=dy*p}
-d.vx+=(d.hx-d.x)*60*dt;d.vy+=(d.hy-d.y)*60*dt;d.vx*=.86;d.vy*=.86;d.x+=d.vx*dt*10;d.y+=d.vy*dt*10;d.s+=(f-d.s)*.15;
+if(f){var p=f*f*(soft?150:900)*dt/dist;d.vx+=dx*p;d.vy+=dy*p}
+d.vx+=(d.hx-d.x)*60*dt;d.vy+=(d.hy-d.y)*60*dt;d.vx*=.86;d.vy*=.86;d.x+=d.vx*dt*10;d.y+=d.vy*dt*10;d.s+=soft?(f*.4-d.s)*.08:(f-d.s)*.15;
 if(d.s>.01||Math.abs(d.vx)+Math.abs(d.vy)>.05)moving++;
 if(GRID){ctx.fillStyle=d.s>.08?'rgba('+tc[0]+','+tc[1]+','+tc[2]+','+(.35+d.s*.6).toFixed(2)+')':dc;ctx.beginPath();ctx.arc(d.x,d.y,1.3+d.s*4.2,0,6.283);ctx.fill();continue}
 // each speck is painted once as a watercolor sprite, then just placed, grown, and turned
@@ -82,9 +82,14 @@ ctx.save();ctx.globalAlpha=Math.min(1,(.22+d.s*.5)*1.4);ctx.translate(d.x,d.y);c
 if(pend&&!run)wake();return moving+pend}
 function loop(t){var dt=Math.min(.05,(t-last)/1000||.016);last=t;var m=draw(dt);calm=m?0:calm+1;if(vis&&calm<30)requestAnimationFrame(loop);else run=false}
 function wake(){if(!run&&vis){run=true;calm=0;last=performance.now();requestAnimationFrame(loop)}}
-// on the polka-dot grid only a mouse or pen moves the dots: chasing a finger as you swipe made them swirl on phones
-addEventListener('pointermove',function(e){if(GRID&&e.pointerType==='touch')return;tx=e.clientX;ty=e.clientY;if(mx<-1e3){mx=tx;my=ty}wake()},{passive:true});
-document.addEventListener('pointerleave',function(){tx=ty=mx=my=-1e4;wake()});
+// a finger on the polka-dot grid gets a gentle answer (Lili, 2026-12-22): nearby dots swell a little in place and settle back, instead of
+// chasing the finger across the page. It starts right where the finger is, and lets go shortly after the finger lifts or the page starts scrolling
+var soft=false,let0;function finger(e){return GRID&&e.pointerType==='touch'}
+function touch(e){if(!finger(e))return;clearTimeout(let0);soft=true;tx=mx=e.clientX;ty=my=e.clientY;wake()}
+function lift(e){if(!finger(e))return;clearTimeout(let0);let0=setTimeout(function(){tx=ty=mx=my=-1e4;wake()},250)}
+addEventListener('pointerdown',touch,{passive:true});addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+addEventListener('pointermove',function(e){if(finger(e)){touch(e);return}clearTimeout(let0);soft=false;tx=e.clientX;ty=e.clientY;if(mx<-1e3){mx=tx;my=ty}wake()},{passive:true});
+document.addEventListener('pointerleave',function(e){if(finger(e))return;tx=ty=mx=my=-1e4;wake()});
 document.addEventListener('visibilitychange',function(){vis=!document.hidden;if(vis)wake()});
 // the mobile address bar hiding or showing as you scroll fires resize; a shorter window needs no redraw, and a taller one reuses the painted sprites
 var rt;addEventListener('resize',function(){if(innerWidth===W&&innerHeight<=H)return;clearTimeout(rt);rt=setTimeout(size,150)});
