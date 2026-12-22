@@ -1,4 +1,4 @@
-// v8 (watch taps to one window + step token; was v7: rest push alerts; offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
+// v9 (restdiag-1 push log; v8 watch taps to one window + step token; was v7: rest push alerts; offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
 // (over 3.5 s) or unreachable, the last saved copy opens right away and the fresh one is saved for next time.
 var SHELL='lt-shell-v2',KEEP=['/training/','/training/manifest.json','/training/icon-192.png?v=2','/training/icon.svg?v=2','/training/favicon-32.png?v=2'];
 self.addEventListener('install', function (e) {
@@ -55,8 +55,9 @@ self.addEventListener('push', function (e) {
     self.registration.getNotifications({ tag: 'lt-run' })
   ]).then(function (a) {
     var arm = a[0], wins = a[1].filter(function (c) { return c.url.indexOf('/training/') >= 0; }), shown = a[2] || [];
-    if (wins.some(function (c) { return c.visibilityState === 'visible'; })) return;
-    if (arm && shown.some(function (n) { return n.data && n.data.go === arm.id; })) return;
+    var vis = wins.some(function (c) { return c.visibilityState === 'visible'; }), dup = !!(arm && shown.some(function (n) { return n.data && n.data.go === arm.id; }));
+    plog([Date.now(), arm ? Math.round((Date.now() - arm.at) / 1000) : null, wins.length, vis, dup]);
+    if (vis || dup) return;
     var ok = arm && arm.then && Math.abs(Date.now() - arm.at) < 60000;
     var n = ok ? arm.then : { title: 'Rest is over', body: 'Back to your workout.', actions: [] };
     return self.registration.showNotification(n.title, {
@@ -65,3 +66,5 @@ self.addEventListener('push', function (e) {
     });
   }));
 });
+// restdiag-1: last 20 pushes [time, seconds after rest end, app windows, app visible, already shown], read by the page.
+function plog(x) { return caches.open('lt-push').then(function (c) { return c.match('/training/__pushlog').then(function (r) { return r ? r.json() : []; }).then(function (l) { l.push(x); return c.put('/training/__pushlog', new Response(JSON.stringify(l.slice(-20)))); }); }).catch(function () {}); }
