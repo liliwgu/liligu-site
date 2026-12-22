@@ -138,15 +138,21 @@
     var enc=function(o){return b64u(new TextEncoder().encode(JSON.stringify(o)))},exp=now+43200,h=enc({typ:'JWT',alg:'ES256'})+'.'+enc({aud:aud,exp:exp,sub:'https:'+'\x2f\x2fliligu.com'});
     return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},v.key,new TextEncoder().encode(h)).then(function(sg){var t=h+'.'+b64u(sg);RP.jwt={aud:aud,exp:exp,t:t};return t})}
   function armSave(a){if(!window.caches)return Promise.resolve();return caches.open('lt-push').then(function(c){return a?c.put('/training/__rest',new Response(JSON.stringify(a))):c.delete('/training/__rest')}).catch(function(){})}
-  function restArm(d){var rest=!!(d.at&&d.then&&d.at>Date.now()-2000);
+  /* restdiag-1: what happened at each rest, saved to the sheet (data col 'restdiag', one row per device) to debug the alert. */
+  var RD={log:[],t:0};function rdLog(k,v){try{RD.log.push([Date.now(),k,String(v==null?'':v).slice(0,160)]);if(RD.log.length>30)RD.log.shift();clearTimeout(RD.t);RD.t=setTimeout(rdSave,1500)}catch(e){}}
+  function rdSave(){if(STG)return;var sw=window.caches?caches.open('lt-push').then(function(c){return c.match('/training/__pushlog')}).then(function(r){return r?r.json():[]}).catch(function(){return []}):Promise.resolve([]);
+    sw.then(function(pl){var d={at:Date.now(),perm:window.Notification?Notification.permission:'none',restalert:localStorage.getItem('lt_restalert'),watch:localStorage.getItem('lt_watch'),
+      push:!!(window.PushManager),sw:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),standalone:matchMedia('(display-mode: standalone)').matches,ua:navigator.userAgent.slice(0,120),log:RD.log,swlog:pl};
+      rpc('write',[JSON.stringify([{op:'set',col:'restdiag',id:(/Android/.test(navigator.userAgent)?'and':'desk')+'-'+screen.width,data:d}])]).catch(function(){})})}
+  function restArm(d){rdLog('msg',(d.at?'rest '+Math.round((d.at-Date.now())/1000)+'s':d.off?'off':'step')+(d.rest?' r':' w'));var rest=!!(d.at&&d.then&&d.at>Date.now()-2000);
     if(rest&&RP.arm&&RP.arm.at===d.at){RP.arm.then=d.then;RP.arm.now=d.now;armSave(RP.arm);return}
     if(!rest&&!RP.arm)return;
     var id=rest?'r'+d.at+Math.random().toString(36).slice(2,6):'';RP.arm=rest?{id:id,at:d.at,then:d.then,now:d.now}:null;armSave(RP.arm);
-    if(!window.Notification||Notification.permission!=='granted'||STG)return;
+    if(!window.Notification||Notification.permission!=='granted'||STG){rdLog('noperm',window.Notification&&Notification.permission);return}
     if(!rest){rpc('restPush',[{id:'x'+Date.now()}]).catch(function(){});return}
     pushSub().then(function(s){return jwt(s.ep,s.v).then(function(t){if(!RP.arm||RP.arm.id!==id)return 'replaced';
-      return rpc('restPush',[{id:id,at:d.at,ep:s.ep,auth:'vapid t='+t+', k='+s.v.pub}])})}).then(function(r){RP.last=String(r)},function(e){RP.err=String(e&&e.message||e)})}
-  document.addEventListener('visibilitychange',function(){if(!W.rest)return;if(document.hidden){if(RP.arm&&RP.arm.at>Date.now())showN(RP.arm.now,false)}else hideN()});
+      return rpc('restPush',[{id:id,at:d.at,ep:s.ep,auth:'vapid t='+t+', k='+s.v.pub}])})}).then(function(r){RP.last=String(r);rdLog('srv',r)},function(e){RP.err=String(e&&e.message||e);rdLog('err',RP.err)})}
+  document.addEventListener('visibilitychange',function(){if(RP.arm)rdLog('vis',document.visibilityState);if(!W.rest)return;if(document.hidden){if(RP.arm&&RP.arm.at>Date.now())showN(RP.arm.now,false)}else hideN()});
   function clearN(){W.cur='';clearTimeout(W.timer);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
   function askPerm(why){var send=function(st){toApp({type:'lt-watch-perm',state:st,why:why||''})};
     if(!window.Notification)return send('unsupported');
