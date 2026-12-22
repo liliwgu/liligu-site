@@ -45,9 +45,14 @@ var q=false;addEventListener('scroll',function(){if(!q){q=true;requestAnimationF
 if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 var root=document.documentElement;root.classList.add('fx');
 var sel=['.sec-head','.cb-c > *','.now > .work','.also','.filters','#film-list > li','.film-total','.screening','.other > .work','.bgrid > .work','.logos','.about .bio > *','.honors','.statement > *','.press > li','.socials > li','.tile'];
-var els=[];sel.forEach(function(q){document.querySelectorAll(q).forEach(function(el,i){el.classList.add('rv');el.style.setProperty('--d',(Math.min(i%6,3)*0.04)+'s');els.push(el)})});
+var els=[];sel.forEach(function(q){document.querySelectorAll(q).forEach(function(el,i){el.style.setProperty('--d',(Math.min(i%6,3)*0.04)+'s');els.push(el)})});
+// if the page was already on screen before this script ran, whatever is in view stays put: hiding it now would make the text blink and come back out of order.
+// Positions are read before any .rv is added, since reading them afterwards would apply the hidden state first.
+var painted=performance.getEntriesByType&&performance.getEntriesByType('paint').length>0;
+var shown=els.map(function(el){if(!painted)return false;var r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight*1.08});
+els.forEach(function(el,i){el.classList.add('rv');if(shown[i])el.classList.add('in')});
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add(e.target.matches('section,footer')?'seen':'in');io.unobserve(e.target)}})},{rootMargin:'0px 0px 8% 0px',threshold:0});
-els.forEach(function(el){io.observe(el)});
+els.forEach(function(el){if(!el.classList.contains('in'))io.observe(el)});
 // ink-speck backdrop behind every page, fixed to the window: tiny paint specks cut from Tim's splatter sheet, loosely scattered; near the cursor they grow, turn, and spring aside (after Carter Ogunsola's spring-grid "Polka Dots")
 (function(){var SP=(window.__SPL||[]).filter(function(b){return b[4]>25});if(!SP.length)return;
 var cv=document.createElement('canvas');cv.className='dots-bg';cv.setAttribute('aria-hidden','true');document.body.insertBefore(cv,document.body.firstChild);
