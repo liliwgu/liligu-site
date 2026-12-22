@@ -61,7 +61,8 @@ var GRID=!!document.getElementById('brand'),dc='',tc=[0,0,0];
 var ctx=cv.getContext('2d'),W=0,H=0,DPR=1,dots=[],GAP=GRID?26:44,R=GRID?120:150,mx=-1e4,my=-1e4,tx=-1e4,ty=-1e4,run=false,vis=true,last=0,calm=0,sheet=new Image(),url='';
 function rnd(i){var x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 function col(){var cs=getComputedStyle(document.documentElement);dc=cs.getPropertyValue('--dot').trim();var h=cs.getPropertyValue('--teal').trim().replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');var n=parseInt(h,16),nc=[n>>16&255,n>>8&255,n&255],np=['--wash1','--wash2','--wash3'].map(function(v){var x=parseInt(cs.getPropertyValue(v).trim().replace('#',''),16);return [x>>16&255,x>>8&255,x&255]});if(nc.join()!==tc.join()||np.join()!==pal.join()){spr=[];dots.forEach(function(d){d.img=null})}tc=nc;pal=np;if(GRID){draw(0);return}var u=getComputedStyle(document.documentElement).getPropertyValue('--sheet').trim().replace(/^url\(["']?|["']?\)$/g,'');if(u&&u!==url){url=u;sheet.onload=function(){draw(0)};sheet.src=u}}
-function size(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);dots=[];var i=0;
+// the polka-dot grid is drawn at the canvas's full height (100vh), so it doesn't stretch and then snap when a phone's address bar hides
+function size(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=GRID&&cv.clientHeight||innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);dots=[];var i=0;
 for(var y=GAP/2;y<H+GAP;y+=GAP)for(var x=GAP/2;x<W+GAP;x+=GAP){i++;var j=GRID?0:.8,hx=x+(rnd(i)-.5)*GAP*j,hy=y+(rnd(i+9)-.5)*GAP*j;
 var pn=6+((rnd(i+19)*5)|0),pts=[];for(var q=0;q<pn;q++)pts.push(.55+rnd(i*31+q*7+3)*.45);dots.push({hx:hx,hy:hy,x:hx,y:hy,vx:0,vy:0,s:0,k:rnd(i+7),pts:pts,ax:.6+rnd(i+23)*.4,dr:rnd(i+29)<.3?[rnd(i+37)*6.283,1.5+rnd(i+41),.18+rnd(i+43)*.2]:null,rot:rnd(i+17)*6.283})}col();draw(0)}
 // soft-bloom watercolor (Lili picked C, 2026-11-26): wet-in-wet, three pale washes in the site's blues and teals stacked with no hard outline, grainy pigment settled in the middle
@@ -76,8 +77,8 @@ g.strokeStyle=rg(B,.22);g.lineWidth=r0*.08;blob(r0*1.18,0,0,.5,i);g.stroke();
 d.img=c;d.hs=hs;spr[i]=d}
 function draw(dt){ctx.clearRect(0,0,W,H);var t0=performance.now(),pend=0,moving=0,ok=sheet.complete&&sheet.naturalWidth,SW=sheet.naturalWidth,SH=sheet.naturalHeight;mx+=(tx-mx)*.35;my+=(ty-my)*.35;
 for(var i=0;i<dots.length;i++){var d=dots[i],dx=d.x-mx,dy=d.y-my,dist=Math.sqrt(dx*dx+dy*dy)||1,f=dist<R?1-dist/R:0;
-if(f){var p=f*f*900*dt/dist;d.vx+=dx*p;d.vy+=dy*p}
-d.vx+=(d.hx-d.x)*60*dt;d.vy+=(d.hy-d.y)*60*dt;d.vx*=.86;d.vy*=.86;d.x+=d.vx*dt*10;d.y+=d.vy*dt*10;d.s+=(f-d.s)*.15;
+if(f){var p=f*f*(soft?150:900)*dt/dist;d.vx+=dx*p;d.vy+=dy*p}
+d.vx+=(d.hx-d.x)*60*dt;d.vy+=(d.hy-d.y)*60*dt;d.vx*=.86;d.vy*=.86;d.x+=d.vx*dt*10;d.y+=d.vy*dt*10;d.s+=soft?(f*.4-d.s)*.08:(f-d.s)*.15;
 if(d.s>.01||Math.abs(d.vx)+Math.abs(d.vy)>.05)moving++;
 if(GRID){ctx.fillStyle=d.s>.08?'rgba('+tc[0]+','+tc[1]+','+tc[2]+','+(.35+d.s*.6).toFixed(2)+')':dc;ctx.beginPath();ctx.arc(d.x,d.y,1.3+d.s*4.2,0,6.283);ctx.fill();continue}
 // each speck is painted once as a watercolor sprite, then just placed, grown, and turned
@@ -86,8 +87,14 @@ ctx.save();ctx.globalAlpha=Math.min(1,(.22+d.s*.5)*1.4);ctx.translate(d.x,d.y);c
 if(pend&&!run)wake();return moving+pend}
 function loop(t){var dt=Math.min(.05,(t-last)/1000||.016);last=t;var m=draw(dt);calm=m?0:calm+1;if(vis&&calm<30)requestAnimationFrame(loop);else run=false}
 function wake(){if(!run&&vis){run=true;calm=0;last=performance.now();requestAnimationFrame(loop)}}
-addEventListener('pointermove',function(e){tx=e.clientX;ty=e.clientY;if(mx<-1e3){mx=tx;my=ty}wake()},{passive:true});
-document.addEventListener('pointerleave',function(){tx=ty=mx=my=-1e4;wake()});
+// a finger on the polka-dot grid gets a gentle answer (Lili, 2026-12-22): nearby dots swell a little in place and settle back, instead of
+// chasing the finger across the page. It starts right where the finger is, and lets go shortly after the finger lifts or the page starts scrolling
+var soft=false,let0;function finger(e){return GRID&&e.pointerType==='touch'}
+function touch(e){if(!finger(e))return;clearTimeout(let0);soft=true;tx=mx=e.clientX;ty=my=e.clientY;wake()}
+function lift(e){if(!finger(e))return;clearTimeout(let0);let0=setTimeout(function(){tx=ty=mx=my=-1e4;wake()},250)}
+addEventListener('pointerdown',touch,{passive:true});addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+addEventListener('pointermove',function(e){if(finger(e)){touch(e);return}clearTimeout(let0);soft=false;tx=e.clientX;ty=e.clientY;if(mx<-1e3){mx=tx;my=ty}wake()},{passive:true});
+document.addEventListener('pointerleave',function(e){if(finger(e))return;tx=ty=mx=my=-1e4;wake()});
 document.addEventListener('visibilitychange',function(){vis=!document.hidden;if(vis)wake()});
 // the mobile address bar hiding or showing as you scroll fires resize; a shorter window needs no redraw, and a taller one reuses the painted sprites
 var rt;addEventListener('resize',function(){if(innerWidth===W&&innerHeight<=H)return;clearTimeout(rt);rt=setTimeout(size,150)});
