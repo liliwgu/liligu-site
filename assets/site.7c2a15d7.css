@@ -710,7 +710,22 @@ main.inner section.block:has(> .bh){padding-top:0}
 .ix ul.laurels{list-style:none;margin:.5rem 0 0;padding:0;display:flex;flex-direction:column;gap:.15rem}
 .ix ul.laurels li{font-family:var(--body);font-size:.9rem;line-height:1.4;padding-left:1.1rem;position:relative}
 .ix ul.laurels li::before{content:"";position:absolute;left:0;top:.45em;width:.5rem;height:.5rem;border-radius:50%;background:linear-gradient(135deg,var(--wash1),var(--wash2))}
-@media (max-width:760px),(hover:none){.ix{padding-right:0}.ix-pv{display:none}.ixr{grid-template-columns:3rem minmax(0,1fr);row-gap:.35rem;padding:.8rem 0}.ixr .tags{grid-column:2;justify-content:flex-start;flex-wrap:wrap}.ixr .t{color:var(--ink)}.ixr .tags{opacity:1;transform:none}.ixr .det{position:static;width:auto;height:auto;clip:auto;grid-column:2}.ix .note{display:none}}
+/* phones: the picture pins under the menu, and the film just below it lights up as you scroll (film.js, "scroll picks the film") */
+@media (max-width:760px),(hover:none) and (max-height:500px){.ix{padding-right:0}.ixr{grid-template-columns:3rem minmax(0,1fr);row-gap:.35rem;padding:.8rem 0}.ixr .tags{grid-column:2;justify-content:flex-start;flex-wrap:wrap;opacity:1;transform:none}.ixr .det{position:static;width:auto;height:auto;clip:auto;grid-column:2}.ix .note{display:none}}
+@media (max-width:760px) and (min-height:501px){
+.ix{display:flex;flex-direction:column;border-top:0}
+.ix-pv{order:-1;position:sticky;top:var(--hd,60px);z-index:3;width:auto;margin:0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));will-change:auto}
+.pv-m{border-radius:0;max-height:42svh;width:100%}
+.pv-c{display:none}
+.pv-go{left:max(16px, env(safe-area-inset-left, 0px))}
+.ixr .tags,.ixr .det{opacity:.5;transition:opacity .35s ease}
+.ixr.on .tags,.ixr.on .det{opacity:1}
+}
+/* phones on their side: no room for the picture, so just the list */
+@media (hover:none) and (max-height:500px),(max-width:760px) and (max-height:500px){.ix-pv{display:none}.ix{min-height:0!important}.ixr .t{color:var(--ink)}}
+/* tablets held upright: genre and running time go under the title so long titles have room */
+@media (hover:none) and (min-width:761px) and (max-width:1000px) and (min-height:501px){.ixr{grid-template-columns:3.4rem minmax(0,1fr);row-gap:.2rem}.ixr .tags{grid-column:2;justify-content:flex-start;flex-wrap:wrap;opacity:.5;transform:none}}
+@media (hover:none){.pv-m:has(.mv.pop):hover{transform:none;box-shadow:none}}
 
 /* social feed: phone-shaped cards, staggered; tap opens the real post */
 .feed{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.8rem,2vw,1.6rem);padding-bottom:5rem}
