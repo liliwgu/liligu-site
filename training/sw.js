@@ -1,4 +1,4 @@
-// v9 (restdiag-1 push log; v8 watch taps to one window + step token; was v7: rest push alerts; offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
+// v10 (restone-1 one alert per rest; v9 restdiag-1 push log; v8 watch taps to one window + step token; was v7: rest push alerts; offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
 // (over 3.5 s) or unreachable, the last saved copy opens right away and the fresh one is saved for next time.
 var SHELL='lt-shell-v2',KEEP=['/training/','/training/manifest.json','/training/icon-192.png?v=2','/training/icon.svg?v=2','/training/favicon-32.png?v=2'];
 self.addEventListener('install', function (e) {
@@ -57,9 +57,11 @@ self.addEventListener('push', function (e) {
     var arm = a[0], wins = a[1].filter(function (c) { return c.url.indexOf('/training/') >= 0; }), shown = a[2] || [];
     var vis = wins.some(function (c) { return c.visibilityState === 'visible'; }), dup = !!(arm && shown.some(function (n) { return n.data && n.data.go === arm.id; }));
     plog([Date.now(), arm ? Math.round((Date.now() - arm.at) / 1000) : null, wins.length, vis, dup]);
-    if (vis || dup) return;
-    var ok = arm && arm.then && Math.abs(Date.now() - arm.at) < 60000;
-    var n = ok ? arm.then : { title: 'Rest is over', body: 'Back to your workout.', actions: [] };
+    // restone-1: one alert per rest. No saved rest = the app was awake at rest end and already buzzed (it clears the rest);
+    // done = this rest already alerted (the server can deliver the push twice). Android 15+ silences rapid repeat alerts.
+    if (vis || dup || !arm || arm.done || Math.abs(Date.now() - arm.at) > 60000) return;
+    var n = arm.then;
+    arm.done = 1; caches.open('lt-push').then(function (c) { return c.put('/training/__rest', new Response(JSON.stringify(arm))); }).catch(function () {});
     return self.registration.showNotification(n.title, {
       body: n.body, tag: 'lt-run', renotify: true, silent: false, vibrate: [400, 150, 400, 150, 400], requireInteraction: true,
       icon: '/training/icon-192.png', badge: '/training/badge-96.png', actions: (n.actions || []).slice(0, 2), data: { t: Date.now(), go: arm ? arm.id : '', k: n.k || '' }
