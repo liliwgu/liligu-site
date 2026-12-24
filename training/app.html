@@ -116,7 +116,16 @@
     reg().then(function(r){return r.showNotification(n.title,{body:n.body,tag:'lt-run',renotify:!!buzz,silent:!buzz,
       vibrate:buzz?[400,150,400,150,400]:undefined,requireInteraction:true,icon:'/training/icon-192.png',badge:'/training/badge-96.png',
       actions:(n.actions||[]).slice(0,2),data:{t:Date.now(),go:go||'',k:n.k||''}})}).catch(function(){})}
-  function hideN(){W.cur='';clearTimeout(W.later);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
+  /* Countdown on the watch: a web notification can't hold a ticking clock, so while the app is on screen its title is
+     re-posted silently (every 5 s, every 15 s when over 2 minutes are left). Hidden = the fixed end time, because Android
+     may freeze the page and a countdown would stick. Stops when the notification is swiped away. */
+  function tickN(first){clearTimeout(W.tick);var a=RP.arm,n=a&&a.now;if(!n||!n.tick||W.rest||document.hidden)return;var left=Math.round((a.at-Date.now())/1000);if(left<3)return;
+    var post=function(){if(RP.arm!==a||a.now!==n||document.hidden)return;
+      var m=Math.floor(left/60),c={};for(var k in n)c[k]=n[k];c.title=n.tick.replace('%',function(){return m+':'+String(left%60).padStart(2,'0')});showN(c,false);
+      var by=left>120?15:5,next=left%by||by;if(left-next>=3)W.tick=setTimeout(tickN,Math.max(200,a.at-(left-next)*1000-Date.now()))};
+    if(first===true)return post();
+    reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){if(l&&l.length)post()}).catch(function(){})}
+  function hideN(){W.cur='';clearTimeout(W.tick);clearTimeout(W.later);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
   function goN(){var a=RP.arm;if(!a)return;if(a.done){showN(a.then,false,a.id);return}var b=Date.now()-a.at<4000;if(b){a.done=1;armSave(a);rdLog('buzz','page')}showN(a.then,b,a.id)}
   /* ---- Rest alert in other apps (restpush-1). Android freezes a page soon after you switch apps, so a timer in the page
      can't buzz. At rest start this page asks the Apps Script server (restPush) to send a Web Push at the rest's end time;
@@ -157,8 +166,8 @@
     armPush(id,d.at)}
   function armPush(id,at){pushSub().then(function(s){return jwt(s.ep,s.v).then(function(t){if(!RP.arm||RP.arm.id!==id)return 'replaced';
       return rpc('restPush',[{id:id,at:at,ep:s.ep,auth:'vapid t='+t+', k='+s.v.pub}])})}).then(function(r){RP.last=String(r);rdLog('srv',r)},function(e){RP.err=String(e&&e.message||e);rdLog('err',RP.err)})}
-  document.addEventListener('visibilitychange',function(){if(RP.arm)rdLog('vis',document.visibilityState);if(!W.rest)return;if(document.hidden){if(RP.arm&&RP.arm.at>Date.now())showN(RP.arm.now,false)}else hideN()});
-  function clearN(){W.cur='';clearTimeout(W.later);clearTimeout(W.timer);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
+  document.addEventListener('visibilitychange',function(){if(RP.arm)rdLog('vis',document.visibilityState);if(!W.rest){if(RP.arm&&RP.arm.now&&RP.arm.now.tick&&RP.arm.at>Date.now()){if(document.hidden){clearTimeout(W.tick);showN(RP.arm.now,false)}else tickN()}return}if(document.hidden){if(RP.arm&&RP.arm.at>Date.now())showN(RP.arm.now,false)}else hideN()});
+  function clearN(){W.cur='';clearTimeout(W.tick);clearTimeout(W.later);clearTimeout(W.timer);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
   function askPerm(why){var send=function(st){toApp({type:'lt-watch-perm',state:st,why:why||''})};
     if(!window.Notification)return send('unsupported');
     if(Notification.permission==='granted')return send('granted');
@@ -174,12 +183,12 @@
     if(d.type==='lt-back'){var n=Math.min(Math.max(parseInt(d.n,10)||1,1),20);history.go(-n);return}
     if(d.type==='lt-page'){document.title=d.title?d.title+' · Lili Training':'Lili Training';return}
     if(d.type==='lt-watch-perm')return askPerm(d.why);
-    if(d.type==='lt-watch'){restArm(d);W.rest=!!d.rest;clearTimeout(W.timer);
+    if(d.type==='lt-watch'){restArm(d);W.rest=!!d.rest;clearTimeout(W.timer);clearTimeout(W.tick);
       if(d.rest){if(!document.hidden)hideN();else if(RP.arm&&!d.off)showN(d.now,false);
         if(RP.arm)W.timer=setTimeout(function(){if(document.hidden)goN()},Math.max(0,RP.arm.at-Date.now()));return}
-      if(d.off)return clearN();showN(d.now,false);
+      if(d.off)return clearN();if(RP.arm&&RP.arm.now&&RP.arm.now.tick&&RP.arm.at-Date.now()>3000&&!document.hidden)tickN(true);else showN(d.now,false);
       if(RP.arm){var ms=RP.arm.at-Date.now();if(ms<=0)goN();else W.timer=setTimeout(goN,ms)}}}};
-  if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='lt-watch-act'){W.cur='';W.buzzAt=0;clearTimeout(W.later);toApp(d)}});
+  if(navigator.serviceWorker){navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.type==='lt-watch-act'){W.cur='';W.buzzAt=0;clearTimeout(W.later);clearTimeout(W.tick);toApp(d)}});
     navigator.serviceWorker.register('/training/sw.js',{scope:'/training/'}).catch(function(){})}
 
   /* ---- error reports (same as the Apps Script loader): saved to the sheet's 'errors' rows ---- */
