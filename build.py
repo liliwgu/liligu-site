@@ -108,8 +108,15 @@ def page_head(title, path, desc, extra=""):
     return h + f'<link rel="stylesheet" href="{CSS}">\n' + extra + "</head>\n"
 
 
+# the big photo titles (Film, Commercial, Other work) use League Spartan; other pages don't need to load it early
+TITLE_FONT = re.search(r'<link rel="preload" href="/fonts/league-spartan[^>]*>\n', HEAD).group(0)
+
+
 def page(title, path, current, body, desc, js, inline_js="", extra_head=""):
-    return (page_head(title, path, desc, extra_head)
+    head = page_head(title, path, desc, extra_head)
+    if 'class="bh-w"' not in body:
+        head = head.replace(TITLE_FONT, "")
+    return (head
             + "<body>\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n" + nav(current)
             + f'\n<main id="main" class="{"home" if current == "home" else "inner"}">\n' + body + "</main>\n\n"
             + FOOTER + "\n" + POPUP + inline_js + scripts(js + ["effects", "popup"]) + "</body>\n</html>\n")
