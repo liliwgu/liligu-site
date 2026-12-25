@@ -26,6 +26,6 @@ check yourself with `python3 tools/check_site.py`.
 
 - `img/` photos, film stills (WebP), and Tim's watercolor title, dividers, and icons
 - `media/` the short looping videos at the top of Film and Commercial
-- `fonts/` the site's fonts (League Spartan for the title of each page; Manrope for everything else; Open Font License)
+- `fonts/` the site's fonts (League Spartan for the title of each page; Martian Mono for the small all-caps labels; Manrope for everything else; Open Font License)
 - `assets/` the generated, shared style and script files (names carry a fingerprint so browsers fetch new versions right away)
 - `training/`, `logger/`, `lili-training.html`, `healthy-lili.html` Lili's training app and its pages (separate from the portfolio; not built by `build.py`)
