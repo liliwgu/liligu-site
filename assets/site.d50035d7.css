@@ -1,5 +1,5 @@
 /* Fonts are served from liligu.com itself (downloaded from Google Fonts, Open Font License).
-   League Spartan: the big titles over the top photos (Film, Commercial, Other work). Manrope: everything else. */
+   League Spartan: the title of each page (Film, Commercial, Other work, About, Press, Contact). Manrope: everything else. */
 /* League Spartan (latin-ext) */
 @font-face {
   font-family: 'League Spartan';
@@ -207,6 +207,7 @@ main.inner section.block:not(:has(> .bh)){padding-top:clamp(2.5rem,5vw,4rem)}
 footer .dv{margin-bottom:1.5rem}
 .sec-head:not(.dvh){display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:2.2rem}
 h1,h2{font-family:var(--body);font-weight:700;font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.05em;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-family:var(--display);font-weight:800;letter-spacing:-.03em;line-height:1}
 .sec-note{font-family:var(--body);font-size:.78rem;letter-spacing:.06em;color:var(--muted);margin:0}
 
 /* now: works in progress */
@@ -297,7 +298,7 @@ h1,h2{font-family:var(--body);font-weight:700;font-size:clamp(2rem,5vw,3.4rem);l
 
 /* contact */
 .contact{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:2.5rem;align-items:end}
-.contact .big{font-family:var(--body);font-weight:700;font-size:clamp(2.4rem,7vw,5rem);line-height:1.1;letter-spacing:-.05em;margin:0}
+.contact .big{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,7vw,5rem);line-height:.95;letter-spacing:-.035em;margin:0}
 .contact .big a{text-decoration:none;background:url(/img/wc-fill.webp) center/cover;-webkit-background-clip:text;background-clip:text;color:transparent}
 .contact .big a:hover{opacity:.85}
 /* one gentle key-press when the page loads: the words dip in and spring back (Lili picked A, 2026-11-26) */
