@@ -345,6 +345,7 @@ body:has(#brand) .dv::before,body:has(#brand) .dv .dots{display:none}
 .cs-strip .work{grid-column:auto;gap:.55rem;scroll-snap-align:start;min-width:0}
 .cs-strip .work h3{font-size:1rem;line-height:1.25}
 .cs-strip .meta{margin-top:.15rem}
+.work p.meta{font-size:.76rem}
 .cs-strip:focus-visible{outline:2px solid var(--teal);outline-offset:4px}
 @media (max-width:900px){.cs-strip{grid-auto-columns:calc((100% - 1.25rem)/2.3)}}
 @media (max-width:520px){.cs-strip{grid-auto-columns:70%;gap:.9rem}.cs-strip .work h3{font-size:.92rem}}
