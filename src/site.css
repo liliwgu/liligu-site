@@ -37,7 +37,7 @@ a:hover{color:var(--teal)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--paper)}
 header.site{position:sticky;top:env(safe-area-inset-top, 0px);z-index:9;background:color-mix(in srgb, var(--paper) 88%, transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header.site .wrap{display:flex;align-items:center;justify-content:flex-end;gap:1rem;min-height:60px;flex-wrap:wrap}
-.mark{font-family:var(--display);font-weight:800;letter-spacing:.32em;font-size:.86rem;text-decoration:none;white-space:nowrap}
+.mark{font-family:var(--body);font-weight:700;letter-spacing:.32em;font-size:.86rem;text-decoration:none;white-space:nowrap}
 /* tight words and wide gaps, so "Other work" reads as one tab (phones are tuned separately below) */
 nav ul{display:flex;gap:clamp(1.3rem,2.8vw,2.1rem);list-style:none;margin:0;padding:0;flex-wrap:wrap}
 nav a{font-family:var(--body);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--muted)}
@@ -168,7 +168,7 @@ main.inner section.block:not(:has(> .bh)){padding-top:clamp(2.5rem,5vw,4rem)}
 #about .sec-head{margin-bottom:clamp(1.8rem,4vw,2.8rem)}
 footer .dv{margin-bottom:1.5rem}
 .sec-head:not(.dvh){display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:2.2rem}
-h1,h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.03em;line-height:1;margin:0;text-wrap:balance}
+h1,h2{font-family:var(--body);font-weight:700;font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.05em;line-height:1.1;margin:0;text-wrap:balance}
 .sec-note{font-family:var(--body);font-size:.78rem;letter-spacing:.06em;color:var(--muted);margin:0}
 
 /* now: works in progress */
@@ -200,7 +200,7 @@ h1,h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,5vw,3.4rem
 .now .photo{aspect-ratio:4/3}
 .feature{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,3rem);align-items:end;margin-bottom:3.5rem}
 .feature .photo{aspect-ratio:16/9}
-.feature h3{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1;letter-spacing:-.025em;margin:.4rem 0 .8rem;text-wrap:balance}
+.feature h3{font-family:var(--body);font-weight:700;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.1;letter-spacing:-.05em;margin:.4rem 0 .8rem;text-wrap:balance}
 .feature p{margin:0 0 .4rem}
 .screening{margin:3rem 0 0;display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
 .screening img{width:100%;height:100%;object-fit:cover;display:block;border-radius:4px;aspect-ratio:3/2;max-width:100%}
@@ -259,7 +259,7 @@ h1,h2{font-family:var(--display);font-weight:800;font-size:clamp(2rem,5vw,3.4rem
 
 /* contact */
 .contact{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:2.5rem;align-items:end}
-.contact .big{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,7vw,5rem);line-height:.95;letter-spacing:-.035em;margin:0}
+.contact .big{font-family:var(--body);font-weight:700;font-size:clamp(2.4rem,7vw,5rem);line-height:1.1;letter-spacing:-.05em;margin:0}
 .contact .big a{text-decoration:none;background:url(/img/wc-fill.webp) center/cover;-webkit-background-clip:text;background-clip:text;color:transparent}
 .contact .big a:hover{opacity:.85}
 /* one gentle key-press when the page loads: the words dip in and spring back (Lili picked A, 2026-11-26) */
@@ -322,7 +322,7 @@ body:has(#brand) .dv::before,body:has(#brand) .dv .dots{display:none}
 @keyframes logos{to{transform:translateX(-100%)}}
 .cs{margin:0 0 3.5rem;padding:0 0 3.5rem;border-bottom:1px solid var(--line)}
 .cs-eb{font-family:var(--body);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--teal-text);font-weight:600;margin:0 0 .8rem}
-.cs-h{font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,4vw,2.8rem);letter-spacing:-.025em;line-height:1.05;margin:0 0 1rem;max-width:22ch;text-wrap:balance}
+.cs-h{font-family:var(--body);font-weight:700;font-size:clamp(1.7rem,4vw,2.8rem);letter-spacing:-.05em;line-height:1.1;margin:0 0 1rem;max-width:22ch;text-wrap:balance}
 .cs-lede{max-width:60ch;margin:0 0 2rem;color:var(--ink)}
 .cs-hero{display:grid;gap:.9rem;margin:0 0 1.6rem}
 .cs-hero .photo{border-radius:6px}
