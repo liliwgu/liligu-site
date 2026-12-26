@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>HL Logger</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -107,7 +107,10 @@ html,body{overscroll-behavior-y:none}
 .sec .body>.sub:first-child{margin-top:0}
 .processing{--c1:var(--purple);--c2:var(--purple2)}.other{--c1:var(--red);--c2:var(--red2)}.training{--c1:var(--green);--c2:var(--green2)}
 .foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:5}
-body.typing .foot{position:static}
+html{scroll-padding-bottom:96px}
+/* keyboard open: slimmer bar, lifted above the keyboard where the browser doesn't shrink the page (iPhone) */
+body.kb .foot{padding:6px 0;transform:translateY(calc(-1 * var(--kb,0px)))}
+body.kb .foot .pill{min-height:44px}
 .sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:85vh;border-radius:18px 18px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .sheet h2{margin:0;font-size:16px}
@@ -431,8 +434,25 @@ $('needs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
   if(b.dataset.ia!=null){const x=INBOX[+b.dataset.ia];b.textContent='Added ↓';addFrom(x);pendingReview=x.key;return}
   if(b.dataset.idm!=null){const x=INBOX[+b.dataset.idm],card=b.closest('.nc');card.classList.add('gone');if(pendingReview===x.key)pendingReview=null;nTitle();
     run('apiReviewDone',x.key).catch(e=>{card.classList.remove('gone');nTitle();$('inboxMsg').textContent='Couldn\'t clear that one: '+err(e)})}});
-document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,select'))document.body.classList.add('typing')});
-document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches||!a.matches('input,textarea,select'))document.body.classList.remove('typing')},0)});
+// Keep the save bar on screen while typing, just above the on-screen keyboard.
+{
+  const vv=window.visualViewport,foot=document.querySelector('.foot'),field=()=>{const a=document.activeElement;return a&&a.matches&&a.matches('input,textarea')&&a.closest('main')&&!a.closest('#planBox')?a:null};
+  let full=window.innerHeight,wide=window.innerWidth,up=false;
+  const fit=()=>{
+    if(!vv||vv.scale>1.05)return;
+    if(window.innerWidth!==wide){wide=window.innerWidth;full=0}
+    full=Math.max(full,window.innerHeight);
+    const a=field(),cover=Math.max(0,window.innerHeight-vv.height-vv.offsetTop),open=!!a&&full-vv.height>150;
+    document.body.classList.toggle('kb',open);
+    document.body.style.setProperty('--kb',(open?cover:0)+'px');
+    if(open&&!up){const over=a.getBoundingClientRect().bottom+8-foot.getBoundingClientRect().top;if(over>0)window.scrollBy(0,over)}
+    up=open;
+  };
+  if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
+  document.addEventListener('focusin',fit);document.addEventListener('focusout',()=>setTimeout(fit,0));
+  // a press on the bar must not close the keyboard first, or the button moves out from under the finger
+  foot.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+}
 document.querySelector('main').addEventListener('input',e=>{if(e.target.closest('#planBox'))return;if(!$('planBox').classList.contains('hidden')&&!$('write').disabled)$('planBox').classList.add('hidden')});
 init();
 }
