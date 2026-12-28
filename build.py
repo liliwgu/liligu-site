@@ -46,7 +46,7 @@ PAGES = [
 HOME_DESC = "Lili Gu is a West Coast-based filmmaker, poet, and aspiring mixed media artist."
 
 # Which scripts each page needs, besides the ones every page gets (effects.js and popup.js).
-PAGE_JS = {"home": ["home-reel"], "film": ["film"], "commercial": ["commercial"]}
+PAGE_JS = {"home": ["home-reel"], "film": ["film"], "commercial": ["commercial", "plusgrid"]}
 
 # ---- Shared style and script files ---------------------------------------------
 # Each file's name carries a short fingerprint of its contents, so when it changes,
