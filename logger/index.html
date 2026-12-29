@@ -16,11 +16,11 @@
 <script>try{var t=localStorage.getItem('hlTheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 /* HL Logger · Healthy Lili 3's own colors: grey info panels, PROCESSING purple, OTHER red, TRAINING green, yellow totals */
-:root{--bg:#ffffff;--ink:#1a1a1a;--mute:#5f5f5f;--line:#e2e2e2;--field:#ffffff;--info:#f3f3f3;--yellow:#fff2cc;--pr:#b3261e;
+:root{--bg:#ffffff;--ink:#1a1a1a;--mute:#5f5f5f;--line:#e2e2e2;--field:#ffffff;--info:#f3f3f3;--yellow:#fff2cc;--pr:#b3261e;--sheet:#ffffff;--edge:#e2e2e2;--scrim:rgba(0,0,0,.6);
   --blue:#5b95f9;--blue2:#a4d0ff;--green:#63d297;--green2:#87edb5;--purple:#8989eb;--purple2:#acaaff;--red:#ff5f52;--red2:#ff8d8d}
 :root{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8;--sheet:#292b31;--edge:#4b4e57;--scrim:rgba(0,0,0,.72)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8;--sheet:#292b31;--edge:#4b4e57;--scrim:rgba(0,0,0,.72)}}
 .theme{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 18px;font-size:13px;color:var(--mute)}
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
 .seg button{min-height:34px;padding:0 14px;border-radius:999px;font-size:13px;color:var(--mute)}
@@ -111,9 +111,14 @@ html{scroll-padding-bottom:96px}
 /* keyboard open: slimmer bar, lifted above the keyboard where the browser doesn't shrink the page (iPhone) */
 body.kb .foot{padding:6px 0;transform:translateY(calc(-1 * var(--kb,0px)))}
 body.kb .foot .pill{min-height:44px}
-.sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:85vh;border-radius:18px 18px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+/* review panel: the form behind is dimmed and blurred; .open slides the panel up, taking it off slides it down */
+.sheetBg::before{content:"";position:absolute;inset:0;background:var(--scrim);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;transition:opacity .25s ease}
+.sheetBg.open::before{opacity:1}
+.sheetBg.open .sheet{transform:none;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.sheetBg{position:fixed;inset:0;overflow:hidden;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{--line:var(--edge);position:relative;transform:translateY(105%);transition:transform .25s cubic-bezier(.4,0,1,1);background:var(--sheet);border-top:1px solid var(--edge);box-shadow:0 -10px 36px rgba(0,0,0,.4);width:100%;max-width:560px;max-height:85vh;border-radius:18px 18px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .sheet h2{margin:0;font-size:16px}
+@media (prefers-reduced-motion:reduce){.sheetBg .sheet,.sheetBg.open .sheet{transform:none;opacity:0;transition:opacity .2s ease}.sheetBg.open .sheet{opacity:1}}
 .sheet .plan{overflow:auto;margin:0;flex:1 1 auto}
 .sheet .msg{margin:0}
 button:disabled{opacity:.55;cursor:default}
@@ -346,6 +351,10 @@ async function pull(){
 }
 function entry(){const speed={};for(const i of document.querySelectorAll('[data-sp]'))if(i.value.trim())speed[i.dataset.sp]=i.value.trim();
   return{items,desc:$('desc').value.trim(),flags:[...flagOn],lifts,dist:$('dist').value,pace:$('pace').value.trim(),speed,weight:$('weight').value,treat:$('treat').value,feel:$('feel').value,events:$('events').value,drn:$('drn').value,drt:$('drt').value,period:$('period').value,cryN:$('cryN').value,cryType:$('cryType').value,cryWhy:$('cryWhy').value,drugs:$('drugs').value}}
+let planTimer=0;
+function showPlan(){const b=$('planBox');clearTimeout(planTimer);b.inert=false;b.classList.remove('hidden');b.offsetWidth;b.classList.add('open');$('plan').scrollTop=0;$('write').focus({preventScroll:true})}
+// inert straight away, so nothing in the panel can be pressed while it slides off
+function hidePlan(){const b=$('planBox');if(!b.classList.contains('open'))return;b.classList.remove('open');b.inert=true;clearTimeout(planTimer);planTimer=setTimeout(()=>b.classList.add('hidden'),280)}
 async function review(){
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   const b=$('review');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';
@@ -360,7 +369,7 @@ async function review(){
       const warn=x.rep&&(x.kind==='num'||x.kind==='dur')?`<div class="warn">⚠ This day already has ${esc(x.old)}. Same ones again?</div>`:'';
       const seg=x.rep?`<div class="seg" data-ps="${i}"><button aria-pressed="true" data-m="add">${x.kind==='text'?'Add to it':'Add to '+esc(x.old)}</button><button aria-pressed="false" data-m="rep">Replace</button></div>`:'';
       return `<li class="ch" data-pi="${i}"><input type="checkbox" checked data-pk="${i}" aria-label="Write ${esc(x.label)}"><div><div class="lab">${esc(x.label)}</div><div class="was">already logged: ${esc(x.old||'—')}</div>${warn}${seg}<div class="val">${box}</div></div></li>`}).join('');$('planMsg').className='msg';$('planMsg').textContent='';$('saveMsg').textContent='';
-    $('planBox').classList.remove('hidden');$('write').focus();
+    showPlan();
   }catch(e){$('saveMsg').className='msg err';$('saveMsg').textContent=err(e)}
   finally{clearTimeout(slow);b.disabled=false;b.innerHTML='Review &amp; save'}
 }
@@ -369,13 +378,13 @@ async function write(){
   $('planMsg').className='msg';$('planMsg').textContent='';
   const slow=setTimeout(()=>{$('planMsg').textContent='Still saving — adding a new day can take up to half a minute. Please keep the app open.'},8000);
   const finals=PLAN.map((x,i)=>({c:x.c,v:document.querySelector(`[data-pv="${i}"]`).value,skip:!document.querySelector(`[data-pk="${i}"]`).checked}));
-  try{const p=await run('apiSave',$('date').value,entry(),finals);clearTimeout(slow);$('planBox').classList.add('hidden');$('saveMsg').className='msg ok';$('saveMsg').textContent=p.n?`Saved to row ${p.row}.`:`Nothing written (every row was skipped).`;
+  try{const p=await run('apiSave',$('date').value,entry(),finals);clearTimeout(slow);hidePlan();$('saveMsg').className='msg ok';$('saveMsg').textContent=p.n?`Saved to row ${p.row}.`:`Nothing written (every row was skipped).`;
     if(pendingReview){try{await run('apiReviewDone',pendingReview)}catch(_){}pendingReview=null}clearEntry();const bt=await run('apiBoot',$('date').value);META=bt.init;renderLifts();showDay(bt.day);pull();loadInbox();
   }catch(e){clearTimeout(slow);$('planMsg').className='msg err';$('planMsg').textContent=err(e)+' Check the sheet before trying again.'}
   finally{$('write').disabled=false;$('back').disabled=false;$('write').textContent='Write to Healthy Lili 3'}
 }
 function clearEntry(){items=[];lifts=[];flagOn.clear();for(const id of ['say','desc','dist','pace','weight','treat','feel','events','drn','drt','period','cryN','cryType','cryWhy','drugs'])$(id).value='';for(const i of document.querySelectorAll('[data-sp]'))i.value='';
-  renderItems();renderFlags();renderLifts();$('planBox').classList.add('hidden');$('parseMsg').textContent=''}
+  renderItems();renderFlags();renderLifts();hidePlan();$('parseMsg').textContent=''}
 function goDay(d){$('date').value=d;$('srcList').innerHTML='';$('srcMsg').textContent='';return loadDay().then(pull)}
 
 $('prev').addEventListener('click',()=>goDay(addDays($('date').value,-1)));
@@ -398,8 +407,8 @@ $('addLift').addEventListener('click',()=>{lifts.push({col:-1,w:''});renderLifts
 $('findLifts').addEventListener('click',async()=>{try{const n=addLifts(await run('apiFindLifts',$('desc').value));$('liftMsg').textContent=n?`Added ${n} lift weight${n>1?'s':''} — check them.`:'No lifts with weights found. Write them like "3x10 back squat (135)".'}catch(e){$('liftMsg').textContent=err(e)}});
 $('review').addEventListener('click',review);
 $('write').addEventListener('click',write);
-$('back').addEventListener('click',()=>{$('planBox').classList.add('hidden')});
-$('planBox').addEventListener('click',e=>{if(e.target===$('planBox')&&!$('write').disabled){$('planBox').classList.add('hidden');return}
+$('back').addEventListener('click',()=>{hidePlan()});
+$('planBox').addEventListener('click',e=>{if(e.target===$('planBox')&&!$('write').disabled){hidePlan();return}
   const b=e.target.closest('[data-m]');if(!b)return;const i=+b.parentNode.dataset.ps,x=PLAN[i];
   for(const o of b.parentNode.children)o.setAttribute('aria-pressed',String(o===b));
   document.querySelector(`[data-pv="${i}"]`).value=b.dataset.m==='rep'?x.rep:x.add});
@@ -453,7 +462,7 @@ $('needs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
   // a press on the bar must not close the keyboard first, or the button moves out from under the finger
   foot.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 }
-document.querySelector('main').addEventListener('input',e=>{if(e.target.closest('#planBox'))return;if(!$('planBox').classList.contains('hidden')&&!$('write').disabled)$('planBox').classList.add('hidden')});
+document.querySelector('main').addEventListener('input',e=>{if(e.target.closest('#planBox'))return;if(!$('planBox').classList.contains('hidden')&&!$('write').disabled)hidePlan()});
 init();
 }
 </script>
