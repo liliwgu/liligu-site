@@ -6,7 +6,6 @@
   "start_url": "/training/",
   "scope": "/training/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#f7f6f1",
   "theme_color": "#141414",
   "icons": [
