@@ -16,11 +16,11 @@
 <script>try{var t=localStorage.getItem('hlTheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 /* HL Logger · Healthy Lili 3's own colors: grey info panels, PROCESSING purple, OTHER red, TRAINING green, yellow totals */
-:root{--bg:#ffffff;--ink:#1a1a1a;--mute:#5f5f5f;--line:#e2e2e2;--field:#ffffff;--info:#f3f3f3;--yellow:#fff2cc;--pr:#b3261e;--sheet:#ffffff;--edge:#e2e2e2;--scrim:rgba(0,0,0,.6);
+:root{--bg:#ffffff;--ink:#1a1a1a;--mute:#5f5f5f;--line:#e2e2e2;--field:#ffffff;--info:#f3f3f3;--yellow:#fff2cc;--pr:#b3261e;--sheet:#ffffff;--edge:#e2e2e2;--scrim:rgba(0,0,0,.45);
   --blue:#5b95f9;--blue2:#a4d0ff;--green:#63d297;--green2:#87edb5;--purple:#8989eb;--purple2:#acaaff;--red:#ff5f52;--red2:#ff8d8d}
 :root{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8;--sheet:#292b31;--edge:#4b4e57;--scrim:rgba(0,0,0,.72)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8;--sheet:#292b31;--edge:#4b4e57;--scrim:rgba(0,0,0,.72)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8;--sheet:#292b31;--edge:#4b4e57;--scrim:rgba(0,0,0,.5)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121314;--ink:#f2f2f3;--mute:#a3a6ad;--line:#33353a;--field:#1c1d20;--info:#1e1f22;--yellow:#3a3520;--pr:#ffb4a8;--sheet:#292b31;--edge:#4b4e57;--scrim:rgba(0,0,0,.5)}}
 .theme{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 18px;font-size:13px;color:var(--mute)}
 .seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
 .seg button{min-height:34px;padding:0 14px;border-radius:999px;font-size:13px;color:var(--mute)}
@@ -111,14 +111,19 @@ html{scroll-padding-bottom:96px}
 /* keyboard open: slimmer bar, lifted above the keyboard where the browser doesn't shrink the page (iPhone) */
 body.kb .foot{padding:6px 0;transform:translateY(calc(-1 * var(--kb,0px)))}
 body.kb .foot .pill{min-height:44px}
-/* review panel: the form behind is dimmed and blurred; .open slides the panel up, taking it off slides it down */
-.sheetBg::before{content:"";position:absolute;inset:0;background:var(--scrim);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;transition:opacity .25s ease}
+/* review panel: the form shrinks back and dims while the panel slides up in front; closing reverses it.
+   .plan cuts the page down to the part on screen (--cut above, --rest below), .planOn moves it back */
+html.plan{overflow:hidden}
+html.plan body{transition:background-color .35s}html.planOn body{background:#000}
+html.plan main{background:var(--bg);transform-origin:50% var(--cut);clip-path:inset(var(--cut) 0 var(--rest) 0 round 0px);transition:transform .35s cubic-bezier(.3,.7,.2,1),clip-path .35s}
+html.planOn main{transform:translateY(20px) scale(.9);clip-path:inset(var(--cut) 0 var(--rest) 0 round 20px)}
+.sheetBg::before{content:"";position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity .3s ease}
 .sheetBg.open::before{opacity:1}
-.sheetBg.open .sheet{transform:none;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.sheetBg.open .sheet{transform:none;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
 .sheetBg{position:fixed;inset:0;overflow:hidden;z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.sheet{--line:var(--edge);position:relative;transform:translateY(105%);transition:transform .25s cubic-bezier(.4,0,1,1);background:var(--sheet);border-top:1px solid var(--edge);box-shadow:0 -10px 36px rgba(0,0,0,.4);width:100%;max-width:560px;max-height:85vh;border-radius:18px 18px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet{--line:var(--edge);position:relative;transform:translateY(105%);transition:transform .3s cubic-bezier(.4,0,1,1);background:var(--sheet);border-top:1px solid var(--edge);box-shadow:0 -10px 36px rgba(0,0,0,.5);width:100%;max-width:560px;max-height:85vh;border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 .sheet h2{margin:0;font-size:16px}
-@media (prefers-reduced-motion:reduce){.sheetBg .sheet,.sheetBg.open .sheet{transform:none;opacity:0;transition:opacity .2s ease}.sheetBg.open .sheet{opacity:1}}
+@media (prefers-reduced-motion:reduce){html.plan main{transition:none;transform:none;clip-path:none}.sheetBg .sheet,.sheetBg.open .sheet{transform:none;opacity:0;transition:opacity .2s ease}.sheetBg.open .sheet{opacity:1}}
 .sheet .plan{overflow:auto;margin:0;flex:1 1 auto}
 .sheet .msg{margin:0}
 button:disabled{opacity:.55;cursor:default}
@@ -227,16 +232,16 @@ button:disabled{opacity:.55;cursor:default}
     <div class="row" id="reviewRow" style="flex-wrap:nowrap;gap:10px"><button class="pill dark" id="review" style="flex:1">Review &amp; save</button><button id="clear" style="padding:0 12px">Clear</button></div>
     <p class="msg" id="saveMsg"></p>
   </div>
-  <div class="sheetBg hidden" id="planBox" role="dialog" aria-modal="true" aria-labelledby="planH">
-    <div class="sheet">
-      <h2 id="planH">These changes will be written</h2>
-      <p class="meta" style="margin:-6px 0 0">Edit a value, or untick a row to skip it.</p>
-      <ul class="plan" id="plan"></ul>
-      <p class="msg" id="planMsg"></p>
-      <div class="row" style="flex-wrap:nowrap;gap:10px"><button class="pill dark" id="write" style="flex:1">Write to Healthy Lili 3</button><button id="back" style="padding:0 12px">Back</button></div>
-    </div>
-  </div>
 </main>
+<div class="sheetBg hidden" id="planBox" role="dialog" aria-modal="true" aria-labelledby="planH">
+  <div class="sheet">
+    <h2 id="planH">These changes will be written</h2>
+    <p class="meta" style="margin:-6px 0 0">Edit a value, or untick a row to skip it.</p>
+    <ul class="plan" id="plan"></ul>
+    <p class="msg" id="planMsg"></p>
+    <div class="row" style="flex-wrap:nowrap;gap:10px"><button class="pill dark" id="write" style="flex:1">Write to Healthy Lili 3</button><button id="back" style="padding:0 12px">Back</button></div>
+  </div>
+</div>
 <script>
 // Talks to Healthy Lili 3 through Google Apps Script. Each device pairs once, by itself:
 // a hidden frame opens Lili's private Apps Script page (only works while she's signed in to Google),
@@ -352,9 +357,12 @@ async function pull(){
 function entry(){const speed={};for(const i of document.querySelectorAll('[data-sp]'))if(i.value.trim())speed[i.dataset.sp]=i.value.trim();
   return{items,desc:$('desc').value.trim(),flags:[...flagOn],lifts,dist:$('dist').value,pace:$('pace').value.trim(),speed,weight:$('weight').value,treat:$('treat').value,feel:$('feel').value,events:$('events').value,drn:$('drn').value,drt:$('drt').value,period:$('period').value,cryN:$('cryN').value,cryType:$('cryType').value,cryWhy:$('cryWhy').value,drugs:$('drugs').value}}
 let planTimer=0;
-function showPlan(){const b=$('planBox');clearTimeout(planTimer);b.inert=false;b.classList.remove('hidden');b.offsetWidth;b.classList.add('open');$('plan').scrollTop=0;$('write').focus({preventScroll:true})}
+function showPlan(){const b=$('planBox');clearTimeout(planTimer);b.inert=false;b.classList.remove('hidden');
+  const h=document.documentElement,m=document.querySelector('main');
+  if(!h.classList.contains('plan')){const t=m.getBoundingClientRect(),cut=Math.max(0,-t.top);h.style.setProperty('--cut',cut+'px');h.style.setProperty('--rest',Math.max(0,t.height-cut-window.innerHeight)+'px');h.classList.add('plan')}
+  b.offsetWidth;m.offsetWidth;h.classList.add('planOn');b.classList.add('open');$('plan').scrollTop=0;$('write').focus({preventScroll:true})}
 // inert straight away, so nothing in the panel can be pressed while it slides off
-function hidePlan(){const b=$('planBox');if(!b.classList.contains('open'))return;b.classList.remove('open');b.inert=true;clearTimeout(planTimer);planTimer=setTimeout(()=>b.classList.add('hidden'),280)}
+function hidePlan(){const b=$('planBox');if(!b.classList.contains('open'))return;b.classList.remove('open');document.documentElement.classList.remove('planOn');b.inert=true;clearTimeout(planTimer);planTimer=setTimeout(()=>{b.classList.add('hidden');document.documentElement.classList.remove('plan')},370)}
 async function review(){
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   const b=$('review');if(b.disabled)return;b.disabled=true;b.textContent='Checking…';
