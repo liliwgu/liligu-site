@@ -71,6 +71,14 @@ details summary::after{content:"›";color:var(--mute)}details[open] summary::af
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* info panels at the top (sheet grey); Needs you uses the sheet's yellow highlight */
 html,body{overscroll-behavior-y:none}
+html{background:var(--bg)}
+/* what the last save wrote: stays at the top until the day changes or something new is saved */
+.saved{border:1px solid var(--green);border-radius:10px;padding:12px;margin-bottom:12px;background:rgba(99,210,151,.14)}
+.saved:focus{outline:none}
+.saved h2{font-size:15px;margin:0 0 6px}
+.saved dl{margin:0;font-size:14px}.saved dl div{padding:6px 0;border-top:1px solid var(--line)}
+.saved dt{font-size:12px;color:var(--mute)}.saved dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.saved a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:-10px;font-size:14px;font-weight:700;color:var(--ink);text-underline-offset:4px}
 .needs{margin-bottom:10px}
 .nbar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--yellow);color:var(--ink);border-radius:10px;padding:0 12px;min-height:44px;font-size:14px;text-align:left}
 .nbar #nAuto{font-weight:400;font-size:12px;color:var(--mute)}
@@ -152,6 +160,7 @@ button:disabled{opacity:.55;cursor:default}
   </div>
 
 <div class="mini hidden" id="connect" style="margin-bottom:12px"><b>Connect this device</b><p class="meta" style="margin:4px 0 0">Google needs you signed in once. <a href="https://script.google.com/macros/s/AKfycbzimv6PBgadLkcRFxXK2idqwy37m6olN6peDak48ZTyY9McYx8NTehDwCAeD97Kl4QY4Q/exec?pair=1" target="_blank" rel="opener">Connect</a>, then come back and reload.</p></div>
+  <section class="saved hidden" id="saved" role="status" tabindex="-1" aria-labelledby="savedH"></section>
   <section class="needs hidden" id="needs" aria-label="Needs you">
     <button class="nbar" id="nbar" aria-expanded="false"><span id="nTitle">Needs you</span><span id="nAuto"></span></button>
     <div id="nBody" class="hidden"><div id="inbox"></div><button class="acc hidden" id="autoBtn" style="font-size:13px"></button><div id="autoList" class="hidden"></div><p class="meta" id="inboxMsg"></p></div>
@@ -356,6 +365,13 @@ async function pull(){
 }
 function entry(){const speed={};for(const i of document.querySelectorAll('[data-sp]'))if(i.value.trim())speed[i.dataset.sp]=i.value.trim();
   return{items,desc:$('desc').value.trim(),flags:[...flagOn],lifts,dist:$('dist').value,pace:$('pace').value.trim(),speed,weight:$('weight').value,treat:$('treat').value,feel:$('feel').value,events:$('events').value,drn:$('drn').value,drt:$('drt').value,period:$('period').value,cryN:$('cryN').value,cryType:$('cryType').value,cryWhy:$('cryWhy').value,drugs:$('drugs').value}}
+const SHEET='https://docs.google.com/spreadsheets/d/1uS_TUpjIEmImlrAmdtiYuK_QvynscMgHDQ2CQYnougU/edit#gid=247132581&range=A';
+function showSaved(d,row,wrote){
+  $('saved').innerHTML=`<h2 id="savedH">✓ Saved to ${esc(nice(d))}</h2><dl>${wrote.map(x=>`<div><dt>${esc(x.label)}</dt><dd>${esc(x.v)}</dd></div>`).join('')}</dl><a href="${SHEET}${+row}" target="_blank" rel="noopener">See it in Healthy Lili 3</a>`;
+  $('saved').classList.remove('hidden');
+  // once the review panel has slid away
+  setTimeout(()=>{window.scrollTo(0,0);$('saved').focus({preventScroll:true})},380)}
+function hideSaved(){$('saved').classList.add('hidden');$('saved').innerHTML=''}
 let planTimer=0;
 function showPlan(){const b=$('planBox');clearTimeout(planTimer);b.inert=false;b.classList.remove('hidden');
   const h=document.documentElement,m=document.querySelector('main');
@@ -386,14 +402,21 @@ async function write(){
   $('planMsg').className='msg';$('planMsg').textContent='';
   const slow=setTimeout(()=>{$('planMsg').textContent='Still saving — adding a new day can take up to half a minute. Please keep the app open.'},8000);
   const finals=PLAN.map((x,i)=>({c:x.c,v:document.querySelector(`[data-pv="${i}"]`).value,skip:!document.querySelector(`[data-pk="${i}"]`).checked}));
-  try{const p=await run('apiSave',$('date').value,entry(),finals);clearTimeout(slow);hidePlan();$('saveMsg').className='msg ok';$('saveMsg').textContent=p.n?`Saved to row ${p.row}.`:`Nothing written (every row was skipped).`;
-    if(pendingReview){try{await run('apiReviewDone',pendingReview)}catch(_){}pendingReview=null}clearEntry();const bt=await run('apiBoot',$('date').value);META=bt.init;renderLifts();showDay(bt.day);pull();loadInbox();
-  }catch(e){clearTimeout(slow);$('planMsg').className='msg err';$('planMsg').textContent=err(e)+' Check the sheet before trying again.'}
-  finally{$('write').disabled=false;$('back').disabled=false;$('write').textContent='Write to Healthy Lili 3'}
+  const day=$('date').value;let p;
+  try{p=await run('apiSave',day,entry(),finals)}
+  catch(e){$('planMsg').className='msg err';$('planMsg').textContent=err(e)+' Check the sheet before trying again.';return}
+  finally{clearTimeout(slow);$('write').disabled=false;$('back').disabled=false;$('write').textContent='Write to Healthy Lili 3'}
+  const wrote=PLAN.map((x,i)=>({label:x.label,v:finals[i].v,skip:finals[i].skip})).filter(x=>!x.skip);
+  if(!p.n){hidePlan();$('saveMsg').className='msg';$('saveMsg').textContent='Nothing written (every row was skipped).';return}
+  clearEntry();$('saveMsg').className='msg';$('saveMsg').textContent='';showSaved(day,p.row,wrote);
+  if(pendingReview){try{await run('apiReviewDone',pendingReview)}catch(_){}pendingReview=null}
+  // the save is done by now: trouble refreshing the page must not read as a failed save
+  try{const bt=await run('apiBoot',day);META=bt.init;renderLifts();if($('date').value===day)showDay(bt.day);pull();loadInbox()}
+  catch(e){$('srcMsg').textContent='Saved, but couldn\'t refresh this list: '+err(e)}
 }
 function clearEntry(){items=[];lifts=[];flagOn.clear();for(const id of ['say','desc','dist','pace','weight','treat','feel','events','drn','drt','period','cryN','cryType','cryWhy','drugs'])$(id).value='';for(const i of document.querySelectorAll('[data-sp]'))i.value='';
   renderItems();renderFlags();renderLifts();hidePlan();$('parseMsg').textContent=''}
-function goDay(d){$('date').value=d;$('srcList').innerHTML='';$('srcMsg').textContent='';return loadDay().then(pull)}
+function goDay(d){hideSaved();$('date').value=d;$('srcList').innerHTML='';$('srcMsg').textContent='';return loadDay().then(pull)}
 
 $('prev').addEventListener('click',()=>goDay(addDays($('date').value,-1)));
 $('next').addEventListener('click',()=>{const d=addDays($('date').value,1);if(d<=META.today)goDay(d)});
