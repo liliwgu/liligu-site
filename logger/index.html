@@ -71,6 +71,14 @@ details summary::after{content:"›";color:var(--mute)}details[open] summary::af
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* info panels at the top (sheet grey); Needs you uses the sheet's yellow highlight */
 html,body{overscroll-behavior-y:none}
+html{background:var(--bg)}
+/* what the last save wrote: stays at the top until the day changes or something new is saved */
+.saved{border:1px solid var(--green);border-radius:10px;padding:12px;margin-bottom:12px;background:rgba(99,210,151,.14)}
+.saved:focus{outline:none}
+.saved h2{font-size:15px;margin:0 0 6px}
+.saved dl{margin:0;font-size:14px}.saved dl div{padding:6px 0;border-top:1px solid var(--line)}
+.saved dt{font-size:12px;color:var(--mute)}.saved dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.saved a{display:inline-flex;align-items:center;min-height:44px;margin-bottom:-10px;font-size:14px;font-weight:700;color:var(--ink);text-underline-offset:4px}
 .needs{margin-bottom:10px}
 .nbar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--yellow);color:var(--ink);border-radius:10px;padding:0 12px;min-height:44px;font-size:14px;text-align:left}
 .nbar #nAuto{font-weight:400;font-size:12px;color:var(--mute)}
@@ -111,6 +119,11 @@ html{scroll-padding-bottom:96px}
 /* keyboard open: slimmer bar, lifted above the keyboard where the browser doesn't shrink the page (iPhone) */
 body.kb .foot{padding:6px 0;transform:translateY(calc(-1 * var(--kb,0px)))}
 body.kb .foot .pill{min-height:44px}
+/* after a save the bar itself says so; Review & save comes back with the next thing entered */
+.done{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:52px;text-align:center}
+.done b{display:flex;align-items:center;gap:8px;font-size:16px}
+.done b svg{flex:none;width:22px;height:22px;border-radius:50%;background:var(--green);color:#1a1a1a}
+.done span{font-size:13px;color:var(--mute)}
 /* review panel: the form shrinks back and dims while the panel slides up in front; closing reverses it.
    .plan cuts the page down to the part on screen (--cut above, --rest below), .planOn moves it back */
 html.plan{overflow:hidden}
@@ -152,6 +165,7 @@ button:disabled{opacity:.55;cursor:default}
   </div>
 
 <div class="mini hidden" id="connect" style="margin-bottom:12px"><b>Connect this device</b><p class="meta" style="margin:4px 0 0">Google needs you signed in once. <a href="https://script.google.com/macros/s/AKfycbzimv6PBgadLkcRFxXK2idqwy37m6olN6peDak48ZTyY9McYx8NTehDwCAeD97Kl4QY4Q/exec?pair=1" target="_blank" rel="opener">Connect</a>, then come back and reload.</p></div>
+  <section class="saved hidden" id="saved" tabindex="-1" aria-labelledby="savedH"></section>
   <section class="needs hidden" id="needs" aria-label="Needs you">
     <button class="nbar" id="nbar" aria-expanded="false"><span id="nTitle">Needs you</span><span id="nAuto"></span></button>
     <div id="nBody" class="hidden"><div id="inbox"></div><button class="acc hidden" id="autoBtn" style="font-size:13px"></button><div id="autoList" class="hidden"></div><p class="meta" id="inboxMsg"></p></div>
@@ -230,6 +244,7 @@ button:disabled{opacity:.55;cursor:default}
 
   <div class="foot">
     <div class="row" id="reviewRow" style="flex-wrap:nowrap;gap:10px"><button class="pill dark" id="review" style="flex:1">Review &amp; save</button><button id="clear" style="padding:0 12px">Clear</button></div>
+    <div class="done hidden" id="done" role="status"></div>
     <p class="msg" id="saveMsg"></p>
   </div>
 </main>
@@ -345,7 +360,7 @@ async function parse(){
     $('parseMsg').textContent=bits.length?`Filled in ${bits.join(', ')} — check below, then Review & save.`:'Couldn\'t pick anything out. Try times like 6:10–7:25 or "20 min yoga".';
     if(p.workouts.some(w=>!w.min))$('parseMsg').textContent+=' Some workouts have no minutes yet.';
   }catch(e){$('parseMsg').className='msg err';$('parseMsg').textContent=err(e)}
-  finally{$('parse').disabled=false}
+  finally{$('parse').disabled=false;checkDone()}
 }
 async function pull(){
   $('srcMsg').textContent='Checking calendar and Strava…';$('srcList').innerHTML='';
@@ -356,6 +371,18 @@ async function pull(){
 }
 function entry(){const speed={};for(const i of document.querySelectorAll('[data-sp]'))if(i.value.trim())speed[i.dataset.sp]=i.value.trim();
   return{items,desc:$('desc').value.trim(),flags:[...flagOn],lifts,dist:$('dist').value,pace:$('pace').value.trim(),speed,weight:$('weight').value,treat:$('treat').value,feel:$('feel').value,events:$('events').value,drn:$('drn').value,drt:$('drt').value,period:$('period').value,cryN:$('cryN').value,cryType:$('cryType').value,cryWhy:$('cryWhy').value,drugs:$('drugs').value}}
+const SHEET='https://docs.google.com/spreadsheets/d/1uS_TUpjIEmImlrAmdtiYuK_QvynscMgHDQ2CQYnougU/edit#gid=247132581&range=A';
+function showSaved(d,row,wrote){
+  $('saved').innerHTML=`<h2 id="savedH">What you saved</h2><dl>${wrote.map(x=>`<div><dt>${esc(x.label)}</dt><dd>${esc(x.v)}</dd></div>`).join('')}</dl><a href="${SHEET}${+row}" target="_blank" rel="noopener">See it in Healthy Lili 3</a>`;
+  $('saved').classList.remove('hidden');
+  // once the review panel has slid away
+  setTimeout(()=>{window.scrollTo(0,0);$('saved').focus({preventScroll:true})},380)}
+function hasEntry(){const e=entry();return items.length>0||lifts.length>0||flagOn.size>0||Object.keys(e.speed).length>0||!!$('say').value.trim()||Object.values(e).some(v=>typeof v==='string'&&v.trim()!=='')}
+function showDone(d){$('done').innerHTML=`<b><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 11.5 3 3 6-7"/></svg>Saved to ${esc(nice(d))}</b><span>You’re done. To log more, just fill in the form.</span>`;
+  $('done').classList.remove('hidden');$('reviewRow').classList.add('hidden')}
+function hideDone(){$('done').classList.add('hidden');$('reviewRow').classList.remove('hidden')}
+function checkDone(){if(!$('done').classList.contains('hidden')&&hasEntry())hideDone()}
+function hideSaved(){hideDone();$('saved').classList.add('hidden');$('saved').innerHTML=''}
 let planTimer=0;
 function showPlan(){const b=$('planBox');clearTimeout(planTimer);b.inert=false;b.classList.remove('hidden');
   const h=document.documentElement,m=document.querySelector('main');
@@ -386,14 +413,21 @@ async function write(){
   $('planMsg').className='msg';$('planMsg').textContent='';
   const slow=setTimeout(()=>{$('planMsg').textContent='Still saving — adding a new day can take up to half a minute. Please keep the app open.'},8000);
   const finals=PLAN.map((x,i)=>({c:x.c,v:document.querySelector(`[data-pv="${i}"]`).value,skip:!document.querySelector(`[data-pk="${i}"]`).checked}));
-  try{const p=await run('apiSave',$('date').value,entry(),finals);clearTimeout(slow);hidePlan();$('saveMsg').className='msg ok';$('saveMsg').textContent=p.n?`Saved to row ${p.row}.`:`Nothing written (every row was skipped).`;
-    if(pendingReview){try{await run('apiReviewDone',pendingReview)}catch(_){}pendingReview=null}clearEntry();const bt=await run('apiBoot',$('date').value);META=bt.init;renderLifts();showDay(bt.day);pull();loadInbox();
-  }catch(e){clearTimeout(slow);$('planMsg').className='msg err';$('planMsg').textContent=err(e)+' Check the sheet before trying again.'}
-  finally{$('write').disabled=false;$('back').disabled=false;$('write').textContent='Write to Healthy Lili 3'}
+  const day=$('date').value;let p;
+  try{p=await run('apiSave',day,entry(),finals)}
+  catch(e){$('planMsg').className='msg err';$('planMsg').textContent=err(e)+' Check the sheet before trying again.';return}
+  finally{clearTimeout(slow);$('write').disabled=false;$('back').disabled=false;$('write').textContent='Write to Healthy Lili 3'}
+  const wrote=PLAN.map((x,i)=>({label:x.label,v:finals[i].v,skip:finals[i].skip})).filter(x=>!x.skip);
+  if(!p.n){hidePlan();$('saveMsg').className='msg';$('saveMsg').textContent='Nothing written (every row was skipped).';return}
+  clearEntry();$('saveMsg').className='msg';$('saveMsg').textContent='';showSaved(day,p.row,wrote);showDone(day);
+  if(pendingReview){try{await run('apiReviewDone',pendingReview)}catch(_){}pendingReview=null}
+  // the save is done by now: trouble refreshing the page must not read as a failed save
+  try{const bt=await run('apiBoot',day);META=bt.init;renderLifts();if($('date').value===day)showDay(bt.day);pull();loadInbox()}
+  catch(e){$('srcMsg').textContent='Saved, but couldn\'t refresh this list: '+err(e)}
 }
 function clearEntry(){items=[];lifts=[];flagOn.clear();for(const id of ['say','desc','dist','pace','weight','treat','feel','events','drn','drt','period','cryN','cryType','cryWhy','drugs'])$(id).value='';for(const i of document.querySelectorAll('[data-sp]'))i.value='';
   renderItems();renderFlags();renderLifts();hidePlan();$('parseMsg').textContent=''}
-function goDay(d){$('date').value=d;$('srcList').innerHTML='';$('srcMsg').textContent='';return loadDay().then(pull)}
+function goDay(d){hideSaved();$('date').value=d;$('srcList').innerHTML='';$('srcMsg').textContent='';return loadDay().then(pull)}
 
 $('prev').addEventListener('click',()=>goDay(addDays($('date').value,-1)));
 $('next').addEventListener('click',()=>{const d=addDays($('date').value,1);if(d<=META.today)goDay(d)});
@@ -471,6 +505,8 @@ $('needs').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
   foot.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 }
 document.querySelector('main').addEventListener('input',e=>{if(e.target.closest('#planBox'))return;if(!$('planBox').classList.contains('hidden')&&!$('write').disabled)hidePlan()});
+// typing, or adding a workout, lift or sport, brings Review & save back
+for(const t of ['input','change','click'])document.querySelector('main').addEventListener(t,()=>setTimeout(checkDone,0));
 init();
 }
 </script>
