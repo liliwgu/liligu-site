@@ -139,7 +139,10 @@
      can't buzz. At rest start this page asks the Apps Script server (restPush) to send a Web Push at the rest's end time;
      the push wakes the service worker even when the app is frozen, and sw.js shows "Go: next exercise" with a buzz.
      The push carries no data: what to show is saved here in the Cache API (lt-push /training/__rest) for sw.js.
-     VAPID keys are made in this browser (lt_vapid); the server only forwards a signed, 12-hour token. ---- */
+     VAPID keys are made in this browser (lt_vapid); the server only forwards a signed, 12-hour token.
+     lockbuzz-1 (Lili 12/30, jogs with the phone locked): the end times now go to a small alarm server (Cloudflare Worker
+     lili-training-alert) the moment a timer starts, so nothing depends on this page being awake later. It takes timers of any
+     length and several ends in a row (d.seq: second side, run/rest intervals). Apps Script stays as the backup. ---- */
   var RP={arm:null,sub:null,jwt:null,last:'',err:''};window.__LT_RP=RP;
   function b64u(b){b=new Uint8Array(b);var s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\x2f/g,'_').replace(/=+$/,'')}
   function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'\x2f');while(s.length%4)s+='=';var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
@@ -164,15 +167,25 @@
       push:!!(window.PushManager),sw:!!(navigator.serviceWorker&&navigator.serviceWorker.controller),standalone:matchMedia('(display-mode: standalone)').matches,ua:navigator.userAgent.slice(0,120),log:RD.log,swlog:pl};
       rpc('write',[JSON.stringify([{op:'set',col:'restdiag',id:(/Android/.test(navigator.userAgent)?'and':'desk')+'-'+screen.width,data:d}])]).catch(function(){})})}
   function restArm(d){rdLog('msg',(d.at?'rest '+Math.round((d.at-Date.now())/1000)+'s':d.off?'off':'step')+(d.rest?' r':' w'));var rest=!!(d.at&&d.then&&d.at>Date.now()-2000);
-    if(rest&&RP.arm&&RP.arm.at===d.at){RP.arm.then=d.then;RP.arm.now=d.now;armSave(RP.arm);return}
+    var seq=rest?(d.seq||[]).filter(function(e){return e&&e.at>d.at&&e.then}).slice(0,59):[],ts=[d.at].concat(seq.map(function(e){return e.at})),tk=ts.join();
+    if(rest&&RP.arm&&RP.arm.at===d.at){var dn={};(RP.arm.seq||[]).forEach(function(e){if(e.done)dn[e.at]=1});seq.forEach(function(e){if(dn[e.at])e.done=1});
+      RP.arm.then=d.then;RP.arm.now=d.now;RP.arm.seq=seq;armSave(RP.arm);if(RP.arm.tk!==tk){RP.arm.tk=tk;armPush(RP.arm.id,d.at,ts)}return}
     if(!rest&&!RP.arm)return;
-    var id=rest?'r'+d.at+Math.random().toString(36).slice(2,6):'';RP.arm=rest?{id:id,at:d.at,then:d.then,now:d.now}:null;armSave(RP.arm);clearTimeout(RP.long);
+    var id=rest?'r'+d.at+Math.random().toString(36).slice(2,6):'';RP.arm=rest?{id:id,at:d.at,then:d.then,now:d.now,seq:seq,tk:tk}:null;armSave(RP.arm);clearTimeout(RP.long);
     if(!window.Notification||Notification.permission!=='granted'||STG){rdLog('noperm',window.Notification&&Notification.permission);return}
-    if(!rest){rpc('restPush',[{id:'x'+Date.now()}]).catch(function(){});return}
-    /* the server can wait 5.5 minutes at most: for a longer timer, ask it once 5 minutes are left */
-    var far=d.at-Date.now()-300000;if(far>25000){rpc('restPush',[{id:'x'+Date.now()}]).catch(function(){});RP.long=setTimeout(function(){if(RP.arm&&RP.arm.id===id)armPush(id,d.at)},far);return}
-    armPush(id,d.at)}
-  function armPush(id,at){pushSub().then(function(s){return jwt(s.ep,s.v).then(function(t){if(!RP.arm||RP.arm.id!==id)return 'replaced';
+    if(!rest){alarmSet([]).catch(function(){});if(RP.gas){RP.gas=0;rpc('restPush',[{id:'x'+Date.now()}]).catch(function(){})}return}
+    armPush(id,d.at,ts)}
+  /* backup when the alarm server can't be reached. It can wait 5.5 minutes at most: for a longer timer, ask it once 5 minutes are left */
+  function armGas(id,at){RP.gas=1;var d={at:at};var far=d.at-Date.now()-300000;if(far>25000){rpc('restPush',[{id:'x'+Date.now()}]).catch(function(){});RP.long=setTimeout(function(){if(RP.arm&&RP.arm.id===id)gasPush(id,d.at)},far);return}
+    gasPush(id,d.at)}
+  var ALERTS=window.__LT_ALERTS||'https://lili-training-alert.liliwgu.workers.dev';
+  function alarmSet(ts){var n=RP.n=Math.max(Date.now(),(RP.n||0)+1);return pushSub().then(function(s){return jwt(s.ep,s.v).then(function(t){
+      return fetch(ALERTS+'/set',{method:'POST',keepalive:true,headers:{'content-type':'text/plain'},body:JSON.stringify({ep:s.ep,auth:'vapid t='+t+', k='+s.v.pub,at:ts,n:n})})})})
+    .then(function(r){if(!r.ok)throw new Error('alarm '+r.status);return r.json()})}
+  function armPush(id,at,ts){var k=0,mine=function(){return RP.arm&&RP.arm.id===id&&RP.arm.tk===ts.join()};(function go(){if(!mine())return;k++;
+    alarmSet(ts).then(function(r){RP.last='alarm '+r.set;rdLog('srv',RP.last+' of '+ts.length+', last in '+Math.round((ts[ts.length-1]-Date.now())/1000)+'s')},function(e){RP.err=String(e&&e.message||e);rdLog('err',RP.err);
+      if(!mine())return;if(k===2)armGas(id,at);if(k<6)setTimeout(go,k*2000)})})()}
+  function gasPush(id,at){pushSub().then(function(s){return jwt(s.ep,s.v).then(function(t){if(!RP.arm||RP.arm.id!==id)return 'replaced';
       return rpc('restPush',[{id:id,at:at,ep:s.ep,auth:'vapid t='+t+', k='+s.v.pub}])})}).then(function(r){RP.last=String(r);rdLog('srv',r)},function(e){RP.err=String(e&&e.message||e);rdLog('err',RP.err)})}
   document.addEventListener('visibilitychange',function(){if(RP.arm)rdLog('vis',document.visibilityState);if(!W.rest){if(RP.arm&&RP.arm.now&&RP.arm.now.tick&&RP.arm.at>Date.now()){if(document.hidden){clearTimeout(W.tick);showN(RP.arm.now,false)}else tickN()}return}if(document.hidden){if(RP.arm&&RP.arm.at>Date.now())showN(RP.arm.now,false)}else hideN()});
   function clearN(){W.cur='';clearTimeout(W.ready);clearTimeout(W.tick);clearTimeout(W.later);clearTimeout(W.timer);reg().then(function(r){return r.getNotifications({tag:'lt-run'})}).then(function(l){(l||[]).forEach(function(x){x.close()})}).catch(function(){})}
@@ -182,7 +195,7 @@
     var box=document.getElementById('wperm'),t=document.getElementById('wpermt'),yes=document.getElementById('wpyes'),no=document.getElementById('wpno');
     var denied=function(){t.textContent='Notifications are turned off for Lili Training. On your phone, press and hold the Lili Training icon, tap App info, then Notifications, and turn them on. Then tap the switch in Settings again.';yes.textContent='OK';yes.onclick=function(){box.style.display='none'};no.style.display='none';box.style.display='block'};
     if(Notification.permission==='denied'){send('denied');denied();return}
-    no.style.display='';yes.textContent='Allow';t.textContent=why==='rest'?'Lili Training buzzes and shows a banner when rest is over, even when you\'re in another app.':'Lili Training shows each step on your Pixel Watch as a notification, with a Done button, and buzzes when rest is over.';document.querySelector('#wperm b').textContent=why==='rest'?'Turn on rest alerts':'Turn on watch notifications';
+    no.style.display='';yes.textContent='Allow';t.textContent=why==='rest'?'Lili Training buzzes and shows a banner when a timer or rest ends, even when your phone is locked.':'Lili Training shows each step on your Pixel Watch as a notification, with a Done button, and buzzes when rest is over.';document.querySelector('#wperm b').textContent=why==='rest'?'Turn on timer alerts':'Turn on watch notifications';
     no.onclick=function(){box.style.display='none'};
     yes.onclick=function(){Notification.requestPermission().then(function(st){if(st==='denied')denied();else box.style.display='none';if(st!=='default')send(st)},function(){denied();send('denied')})};
     box.style.display='block'}

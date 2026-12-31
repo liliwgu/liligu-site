@@ -1,4 +1,4 @@
-// v12 (restwait-1 sw waits for the page buzz; v11 app font kept for offline; v10 restone-1 one alert per rest; v9 restdiag-1 push log; v8 watch taps to one window + step token; was v7: rest push alerts; offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
+// v13 (lockbuzz-1 several timer ends in a row, for a locked phone; v12 restwait-1 sw waits for the page buzz; v11 app font kept for offline; v10 restone-1 one alert per rest; v9 restdiag-1 push log; v8 watch taps to one window + step token; was v7: rest push alerts; offline shell; each page keeps its own saved copy, app.html = app run straight from liligu.com). Lets Chrome install the page as an app. Pages load from the network, but if liligu.com is slow
 // (over 3.5 s) or unreachable, the last saved copy opens right away and the fresh one is saved for next time.
 var SHELL='lt-shell-v2',KEEP=['/training/','/training/manifest.json','/training/icon-192.png?v=2','/training/icon.svg?v=2','/training/favicon-32.png?v=2','/fonts/instrument-sans-latin-2ee175.woff2'];
 self.addEventListener('install', function (e) {
@@ -50,9 +50,16 @@ self.addEventListener('notificationclick', function (e) {
 // (lt-push /training/__rest). Skipped when the app is on screen (it buzzes by itself) or the page already buzzed for this rest.
 // restwait-1: a push that lands before or right at the rest's end waits until 2 s after it, so the page (when Android hasn't
 // frozen it) buzzes first and marks the rest done. Two alerts at once made Android mute both (Lili, 12/26).
+// lockbuzz-1: a rest or timer can carry the ends that follow it (arm.seq: second side, run/rest intervals). A push belongs to the
+// latest end that is due and has not alerted yet. An end still more than 3 s away is never shown early.
+function armEv(arm) {
+  if (!arm) return null;
+  var now = Date.now(), l = [arm].concat(arm.seq || []).filter(function (e) { return e && e.at && e.then && e.at < now + 3000 && now - e.at < 90000; });
+  var e = l[l.length - 1]; return e && !e.done ? e : null;
+}
 function restWait() {
   return caches.open('lt-push').then(function (c) { return c.match('/training/__rest'); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; })
-    .then(function (arm) { var ms = arm && !arm.done ? arm.at + 2000 - Date.now() : 0; return ms > 0 ? new Promise(function (ok) { setTimeout(ok, Math.min(ms, 5000)); }) : null; });
+    .then(function (arm) { var ev = armEv(arm); var ms = ev ? ev.at + 2000 - Date.now() : 0; return ms > 0 ? new Promise(function (ok) { setTimeout(ok, Math.min(ms, 5000)); }) : null; });
 }
 self.addEventListener('push', function (e) {
   e.waitUntil(restWait().then(function () { return Promise.all([
@@ -61,16 +68,16 @@ self.addEventListener('push', function (e) {
     self.registration.getNotifications({ tag: 'lt-run' })
   ]); }).then(function (a) {
     var arm = a[0], wins = a[1].filter(function (c) { return c.url.indexOf('/training/') >= 0; }), shown = a[2] || [];
-    var vis = wins.some(function (c) { return c.visibilityState === 'visible'; }), dup = !!(arm && shown.some(function (n) { return n.data && n.data.go === arm.id; }));
-    plog([Date.now(), arm ? Math.round((Date.now() - arm.at) / 1000) : null, wins.length, vis, dup]);
+    var vis = wins.some(function (c) { return c.visibilityState === 'visible'; }), ev = armEv(arm), go = ev ? arm.id + (ev === arm ? '' : '/' + ev.at) : '', dup = !!(ev && shown.some(function (n) { return n.data && n.data.go === go; }));
+    plog([Date.now(), arm ? Math.round((Date.now() - (ev || arm).at) / 1000) : null, wins.length, vis, dup]);
     // restone-1: one alert per rest. No saved rest = the app was awake at rest end and already buzzed (it clears the rest);
     // done = this rest already alerted (the server can deliver the push twice). Android 15+ silences rapid repeat alerts.
-    if (vis || dup || !arm || arm.done || Math.abs(Date.now() - arm.at) > 60000) return;
-    var n = arm.then;
-    arm.done = 1; caches.open('lt-push').then(function (c) { return c.put('/training/__rest', new Response(JSON.stringify(arm))); }).catch(function () {});
+    if (vis || dup || !ev) return;
+    var n = ev.then;
+    ev.done = 1; caches.open('lt-push').then(function (c) { return c.put('/training/__rest', new Response(JSON.stringify(arm))); }).catch(function () {});
     return self.registration.showNotification(n.title, {
       body: n.body, tag: 'lt-run', renotify: true, silent: false, vibrate: [400, 150, 400, 150, 400], requireInteraction: true,
-      icon: '/training/icon-192.png', badge: '/training/badge-96.png', actions: (n.actions || []).slice(0, 2), data: { t: Date.now(), go: arm ? arm.id : '', k: n.k || '' }
+      icon: '/training/icon-192.png', badge: '/training/badge-96.png', actions: (n.actions || []).slice(0, 2), data: { t: Date.now(), go: go, k: n.k || '' }
     });
   }));
 });
