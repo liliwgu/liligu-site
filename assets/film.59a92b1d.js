@@ -2,7 +2,7 @@ const FILMS=[
   {y:"—",t:"Haircut",img:"haircut",op:"50% 83%",og:1,f:"Documentary",g:"Documentary / installation"},
   {y:"—",t:"Love Doc",img:"lovedoc",op:"50% 100%",og:1,f:"Documentary",g:"Documentary / installation"},
   {y:2022,t:"We Don't Just Matter In Death",img:"wdjmid",f:"Documentary",trt:"9:22",r:"Producer, Writer, Director, Editor"},
-  {y:2020,t:"One Second a Day",og:1,f:"Experimental",g:"Experimental documentary series",img:"https://i.ytimg.com/vi/WSPStqxztRU/maxresdefault.jpg",u:"https://youtu.be/WSPStqxztRU",yt:[["2025","WSPStqxztRU"],["2024","-ZvWVRpXbJY"]]},
+  {y:2020,t:"One Second a Day",og:1,f:"Experimental",g:"Experimental documentary series",img:"https://i.ytimg.com/vi/24LJkwQRIvI/maxresdefault.jpg",u:"https://youtu.be/24LJkwQRIvI",yt:[["2026","24LJkwQRIvI"],["2025","WSPStqxztRU"],["2024","-ZvWVRpXbJY"]]},
   {y:2020,t:"BIPOC Excellence in Ultimate",img:"bipoc",f:"Highlight Reel",trt:"4:25",r:"Producer, Editor",u:"https://vimeo.com/445467655",v:"445467655",vt:150},
   {y:"—",t:"The Sky Is Red",img:"skyisred",f:"Documentary",hold:1,r:"Producer, Writer, Director",u:"https://vimeo.com/305896047",v:"305896047",vt:10,cr:.02},
   {y:2017,t:"Sadness and Other Self Portraits",img:"sadness",og:1,r:"Producer, Director, Editor",f:"Experimental",g:"Experimental documentary"},
